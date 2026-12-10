@@ -1,0 +1,81 @@
+name: Build APK
+
+on:
+  push:
+    branches: [main, master]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Setup Java 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+
+      - name: Prepare Capacitor for 2b2g.pages.dev
+        run: |
+          mkdir -p www
+          cat « 'EOF' > www/index.html
+          <!DOCTYPE html>
+          <html lang="ru">
+          <head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Карта Ставрополя</title></head>
+          <body style="font-family:sans-serif;text-align:center;padding:40px 20px;">
+            <h2>Нет подключения к интернету</h2>
+            <p>Проверьте сеть и перезапустите приложение.</p>
+          </body>
+          </html>
+          EOF
+          if [ ! -f package.json ]; then npm init -y; fi
+          npm install @capacitor/core@7 @capacitor/cli@7 @capacitor/android@7
+          cat « 'EOF' > capacitor.config.json
+          {
+            "appId": "ru.stavropol.map",
+            "appName": "Карта Ставрополя",
+            "webDir": "www",
+            "server": {
+              "url": "https://2b2g.pages.dev",
+              "androidScheme": "https"
+            }
+          }
+          EOF
+          if [ ! -d android ]; then npx cap add android; fi
+          npx cap sync android
+
+      - name: Add GPS permissions to AndroidManifest
+        run: |
+          node -e '
+          const fs = require("fs");
+          const p = "android/app/src/main/AndroidManifest.xml";
+          let t = fs.readFileSync(p, "utf8");
+          const perms = `    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />\n    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />\n    <uses-feature android:name="android.hardware.location.gps" android:required="false" />\n`;
+          if (!t.includes("ACCESS_FINE_LOCATION")) {
+            t = t.replace("<application", perms + "    <application");
+            fs.writeFileSync(p, t);
+          }
+          '
+
+      - name: Build Android APK
+        run: |
+          if [ -n "$ANDROID_HOME" ] && [ -x "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" ]; then
+            yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null 2>&1 || true
+          fi
+          cd android
+          chmod +x gradlew
+          ./gradlew assembleDebug
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: stavropol-map-apk
+          path: android/app/build/outputs/apk/debug/app-debug.apk
