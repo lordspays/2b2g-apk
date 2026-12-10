@@ -26,29 +26,21 @@ jobs:
       - name: Prepare Capacitor for 2b2g.pages.dev
         run: |
           mkdir -p www
-          cat « 'EOF' > www/index.html
-          <!DOCTYPE html>
-          <html lang="ru">
-          <head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Карта Ставрополя</title></head>
-          <body style="font-family:sans-serif;text-align:center;padding:40px 20px;">
-            <h2>Нет подключения к интернету</h2>
-            <p>Проверьте сеть и перезапустите приложение.</p>
-          </body>
-          </html>
-          EOF
+          node -e '
+          const fs = require("fs");
+          fs.writeFileSync("www/index.html", "<!DOCTYPE html><html lang=ru><head><meta charset=utf-8><meta name=viewport content=width=device-width,initial-scale=1><title>Карта Ставрополя</title></head><body style=font-family:sans-serif;text-align:center;padding:30px><h2>Нет интернета</h2><p>Проверьте сеть и перезапустите приложение.</p></body></html>");
+          fs.writeFileSync("capacitor.config.json", JSON.stringify({
+            appId: "ru.stavropol.map",
+            appName: "Карта Ставрополя",
+            webDir: "www",
+            server: {
+              url: "https://2b2g.pages.dev",
+              androidScheme: "https"
+            }
+          }, null, 2));
+          '
           if [ ! -f package.json ]; then npm init -y; fi
           npm install @capacitor/core@7 @capacitor/cli@7 @capacitor/android@7
-          cat « 'EOF' > capacitor.config.json
-          {
-            "appId": "ru.stavropol.map",
-            "appName": "Карта Ставрополя",
-            "webDir": "www",
-            "server": {
-              "url": "https://2b2g.pages.dev",
-              "androidScheme": "https"
-            }
-          }
-          EOF
           if [ ! -d android ]; then npx cap add android; fi
           npx cap sync android
 
@@ -58,7 +50,12 @@ jobs:
           const fs = require("fs");
           const p = "android/app/src/main/AndroidManifest.xml";
           let t = fs.readFileSync(p, "utf8");
-          const perms = `    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />\n    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />\n    <uses-feature android:name="android.hardware.location.gps" android:required="false" />\n`;
+          const perms = [
+            "    <uses-permission android:name=\"android.permission.ACCESS_COARSE_LOCATION\" />",
+            "    <uses-permission android:name=\"android.permission.ACCESS_FINE_LOCATION\" />",
+            "    <uses-feature android:name=\"android.hardware.location.gps\" android:required=\"false\" />",
+            ""
+          ].join("\n");
           if (!t.includes("ACCESS_FINE_LOCATION")) {
             t = t.replace("<application", perms + "    <application");
             fs.writeFileSync(p, t);
@@ -68,7 +65,7 @@ jobs:
       - name: Build Android APK
         run: |
           if [ -n "$ANDROID_HOME" ] && [ -x "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" ]; then
-            yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null 2>&1 || true
+            yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses >/dev/null 2>&1 || true
           fi
           cd android
           chmod +x gradlew
