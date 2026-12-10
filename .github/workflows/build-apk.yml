@@ -1,4 +1,4 @@
-name: Build APK
+name: Build 2B2G GPS APK
 
 on:
   push:
@@ -23,15 +23,15 @@ jobs:
           distribution: 'temurin'
           java-version: '21'
 
-      - name: Prepare Capacitor for 2b2g.pages.dev
+      - name: Prepare Capacitor, Name and Icon
         run: |
-          mkdir -p www
+          mkdir -p www assets
           node -e '
           const fs = require("fs");
-          fs.writeFileSync("www/index.html", "<!DOCTYPE html><html lang=ru><head><meta charset=utf-8><meta name=viewport content=width=device-width,initial-scale=1><title>Карта Ставрополя</title></head><body style=font-family:sans-serif;text-align:center;padding:30px><h2>Нет интернета</h2><p>Проверьте сеть и перезапустите приложение.</p></body></html>");
+          fs.writeFileSync("www/index.html", "<!DOCTYPE html><html lang=ru><head><meta charset=utf-8><meta name=viewport content=width=device-width,initial-scale=1><title>2B2G GPS</title></head><body style=font-family:sans-serif;text-align:center;padding:30px><h2>Нет интернета</h2><p>Проверьте подключение к сети.</p></body></html>");
           fs.writeFileSync("capacitor.config.json", JSON.stringify({
-            appId: "ru.stavropol.map",
-            appName: "Карта Ставрополя",
+            appId: "ru.stavropol.gps2b2g",
+            appName: "2B2G GPS",
             webDir: "www",
             server: {
               url: "https://2b2g.pages.dev",
@@ -40,11 +40,60 @@ jobs:
           }, null, 2));
           '
           if [ ! -f package.json ]; then npm init -y; fi
-          npm install @capacitor/core@7 @capacitor/cli@7 @capacitor/android@7
+          npm install @capacitor/core@7 @capacitor/cli@7 @capacitor/android@7 @capacitor/local-notifications@7
+          npm install -D @capacitor/assets@latest sharp
           if [ ! -d android ]; then npx cap add android; fi
           npx cap sync android
 
-      - name: Add GPS permissions to AndroidManifest
+      - name: Generate App Icon from repo or 2b2g.pages.dev
+        run: |
+          node -e '
+          const fs = require("fs");
+          const sharp = require("sharp");
+          (async () => {
+            const localFiles = ["icon.png", "icon-512.png", "icon-192.png", "logo.png", "icon.jpg", "icon.webp"];
+            let buf = null;
+            for (const f of localFiles) {
+              if (fs.existsSync(f)) { buf = fs.readFileSync(f); console.log("Using repo icon:", f); break; }
+            }
+            if (!buf) {
+              const base = "https://2b2g.pages.dev";
+              const urls = [];
+              try {
+                const mr = await fetch(base + "/manifest.json");
+                if (mr.ok) {
+                  const man = await mr.json();
+                  if (Array.isArray(man.icons)) {
+                    man.icons.sort((a, b) => (parseInt(b.sizes) || 0) - (parseInt(a.sizes) || 0));
+                    man.icons.forEach(ic => { if (ic.src) urls.push(new URL(ic.src, base).href); });
+                  }
+                }
+              } catch (e) {}
+              urls.push(base + "/icon-512.png", base + "/icon-192.png", base + "/icon.png", base + "/logo.png", base + "/apple-touch-icon.png", base + "/favicon.png");
+              for (const u of urls) {
+                try {
+                  const r = await fetch(u);
+                  if (r.ok && (r.headers.get("content-type") || "").includes("image")) {
+                    buf = Buffer.from(await r.arrayBuffer());
+                    console.log("Downloaded icon from:", u);
+                    break;
+                  }
+                } catch (e) {}
+              }
+            }
+            if (buf) {
+              await sharp(buf).resize(1024, 1024, { fit: "cover" }).png().toFile("assets/icon-only.png");
+              const fg = await sharp(buf).resize(540, 540, { fit: "contain", background: { r: 15, g: 23, b: 42, alpha: 0 } }).png().toBuffer();
+              await sharp({ create: { width: 2732, height: 2732, channels: 4, background: { r: 15, g: 23, b: 42, alpha: 1 } } })
+                .composite([{ input: fg, gravity: "center" }]).png().toFile("assets/splash.png");
+            } else {
+              console.log("Icon not found in repo or site; skipping custom icon generation.");
+            }
+          })();
+          '
+          if [ -f assets/icon-only.png ]; then npx @capacitor/assets generate --android; fi
+
+      - name: Add GPS, Mic and Notification permissions
         run: |
           node -e '
           const fs = require("fs");
@@ -53,6 +102,8 @@ jobs:
           const perms = [
             "    <uses-permission android:name=\"android.permission.ACCESS_COARSE_LOCATION\" />",
             "    <uses-permission android:name=\"android.permission.ACCESS_FINE_LOCATION\" />",
+            "    <uses-permission android:name=\"android.permission.RECORD_AUDIO\" />",
+            "    <uses-permission android:name=\"android.permission.POST_NOTIFICATIONS\" />",
             "    <uses-feature android:name=\"android.hardware.location.gps\" android:required=\"false\" />",
             ""
           ].join("\n");
@@ -74,5 +125,5 @@ jobs:
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: stavropol-map-apk
+          name: 2B2G-GPS-apk
           path: android/app/build/outputs/apk/debug/app-debug.apk
