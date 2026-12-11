@@ -5,6 +5,9 @@ on:
     branches: [main, master]
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -113,17 +116,35 @@ jobs:
           }
           '
 
-      - name: Build Android APK
+      - name: Build Signed Release APK
         run: |
           if [ -n "$ANDROID_HOME" ] && [ -x "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" ]; then
             yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses >/dev/null 2>&1 || true
           fi
           cd android
           chmod +x gradlew
-          ./gradlew assembleDebug
+          ./gradlew assembleRelease
+          cd ..
+          rm -f release.keystore app-aligned.apk 2B2G-GPS.apk
+          BT_DIR=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -n 1)
+          "$BT_DIR/zipalign" -p -f 4 android/app/build/outputs/apk/release/app-release-unsigned.apk app-aligned.apk
+          keytool -genkeypair -v -keystore release.keystore -alias key2b2g -keyalg RSA -keysize 2048 -validity 10000 -storepass 123456 -keypass 123456 -dname "CN=2B2G GPS,O=Stavropol,C=RU"
+          "$BT_DIR/apksigner" sign --ks release.keystore --ks-pass pass:123456 --key-pass pass:123456 --out 2B2G-GPS.apk app-aligned.apk
+          "$BT_DIR/apksigner" verify --verbose 2B2G-GPS.apk
+          "$BT_DIR/aapt2" dump badging 2B2G-GPS.apk | head -n 10
+
+      - name: Publish APK to GitHub Releases
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          if gh release view latest >/dev/null 2>&1; then
+            gh release upload latest 2B2G-GPS.apk --clobber
+          else
+            gh release create latest 2B2G-GPS.apk --title "2B2G GPS" --notes "Прямой APK без ZIP-архива"
+          fi
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
           name: 2B2G-GPS-apk
-          path: android/app/build/outputs/apk/debug/app-debug.apk
+          path: 2B2G-GPS.apk
