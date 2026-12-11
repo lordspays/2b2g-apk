@@ -26,12 +26,22 @@ jobs:
       - name: Prepare Capacitor for 2B2G GPS
         run: |
           mkdir -p www assets
-          if [ ! -f index.html ]; then echo "ERROR: index.html not found in repo root!"; exit 1; fi
-          cp index.html www/index.html
-          if [ -f icon-512.png ]; then cp icon-512.png www/icon-512.png; fi
-          if [ -f icon-192.png ]; then cp icon-192.png www/icon-192.png; fi
           node -e '
           const fs = require("fs");
+          const htmlCandidates = ["index.html", ".github/workflows/index.html"];
+          const srcHtml = htmlCandidates.find(p => fs.existsSync(p));
+          if (!srcHtml) {
+            console.error("ERROR: index.html not found!");
+            process.exit(1);
+          }
+          console.log("Using HTML:", srcHtml);
+          let html = fs.readFileSync(srcHtml, "utf8");
+          html = html.replace(/^\s*\x60\x60\x60(?:html)?\s*\r?\n?/i, "").replace(/\r?\n?\s*\x60\x60\x60\s*$/, "");
+          fs.writeFileSync("www/index.html", html, "utf8");
+          for (const name of ["icon-512.png", "icon-192.png"]) {
+            if (fs.existsSync(name)) fs.copyFileSync(name, "www/" + name);
+            else if (fs.existsSync(".github/workflows/" + name)) fs.copyFileSync(".github/workflows/" + name, "www/" + name);
+          }
           fs.writeFileSync("capacitor.config.json", JSON.stringify({
             appId: "ru.stavropol.gps2b2g",
             appName: "2B2G GPS",
@@ -53,13 +63,15 @@ jobs:
           const fs = require("fs");
           const sharp = require("sharp");
           (async () => {
-            const candidates = ["icon-512.png", "icon.png", "icon-192.png", "logo.png", "icon.jpg", "icon.webp"];
-            let srcFile = null;
-            for (const f of candidates) {
-              if (fs.existsSync(f)) { srcFile = f; break; }
-            }
+            const candidates = [
+              "icon-512.png", ".github/workflows/icon-512.png",
+              "icon.png", ".github/workflows/icon.png",
+              "icon-192.png", ".github/workflows/icon-192.png",
+              "logo.png", ".github/workflows/logo.png"
+            ];
+            let srcFile = candidates.find(f => fs.existsSync(f));
             if (!srcFile) {
-              console.log("No icon file found in repo root.");
+              console.log("No icon file found.");
               return;
             }
             console.log("Using icon:", srcFile);
