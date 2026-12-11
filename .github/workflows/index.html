@@ -1,0 +1,2448 @@
+
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#0b0f17" />
+  <title>2B2G GPS</title>
+  <style>
+    :root {
+      --bg-app: #f2f4f8; --bg-card: #ffffff; --bg-elevated: #e9edf4;
+      --bg-glass: rgba(255,255,255,0.68); --glass-border: rgba(255,255,255,0.55);
+      --text-primary: #0f172a; --text-secondary: #64748b;
+      --accent: #2563eb; --accent-soft: rgba(37,99,235,0.13);
+      --border: rgba(15,23,42,0.1); --danger: #ef4444; --danger-soft: rgba(239,68,68,0.14);
+      --success: #10b981; --warning: #f59e0b; --shadow: 0 10px 30px rgba(15,23,42,0.16);
+      --nav-h: 64px;
+    }
+    body[data-theme="dark"] {
+      --bg-app: #090c12; --bg-card: #151a24; --bg-elevated: #1e2533;
+      --bg-glass: rgba(22,27,38,0.66); --glass-border: rgba(255,255,255,0.14);
+      --text-primary: #f1f5f9; --text-secondary: #94a3b8;
+      --accent: #3b82f6; --accent-soft: rgba(59,130,246,0.18);
+      --border: rgba(255,255,255,0.1); --shadow: 0 14px 36px rgba(0,0,0,0.6);
+    }
+    body[data-theme="emerald"] {
+      --bg-app: #eef7f2; --bg-card: #ffffff; --bg-elevated: #e2f1e9;
+      --bg-glass: rgba(255,255,255,0.72); --glass-border: rgba(255,255,255,0.6);
+      --text-primary: #06281e; --text-secondary: #4d7265;
+      --accent: #059669; --accent-soft: rgba(5,150,105,0.14);
+      --border: rgba(6,40,30,0.1);
+    }
+    body[data-theme="sunset"] {
+      --bg-app: #151022; --bg-card: #211933; --bg-elevated: #2c2243;
+      --bg-glass: rgba(33,25,51,0.7); --glass-border: rgba(255,255,255,0.14);
+      --text-primary: #f8f5ff; --text-secondary: #b4a7d6;
+      --accent: #f97316; --accent-soft: rgba(249,115,22,0.18);
+      --border: rgba(255,255,255,0.11);
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      margin: 0; padding: 0; width: 100%; height: 100dvh; overflow: hidden;
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, sans-serif;
+      background: var(--bg-app); color: var(--text-primary);
+    }
+    .hidden { display: none !important; }
+    .glass {
+      background: var(--bg-glass);
+      backdrop-filter: blur(22px) saturate(170%); -webkit-backdrop-filter: blur(22px) saturate(170%);
+      border: 1px solid var(--glass-border);
+      box-shadow: var(--shadow);
+    }
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      border: none; border-radius: 14px; padding: 11px 15px; font-size: 14px; font-weight: 700; cursor: pointer;
+    }
+    .btn:active { transform: scale(0.96); }
+    .btn-primary { background: var(--accent); color: #fff; width: 100%; }
+    .btn-secondary { background: var(--bg-elevated); color: var(--text-primary); border: 1px solid var(--border); }
+    .btn-soft { background: var(--accent-soft); color: var(--accent); }
+    .btn-danger { background: var(--danger-soft); color: var(--danger); }
+    .btn-sm { padding: 7px 11px; font-size: 12.5px; border-radius: 11px; }
+    .field { margin-bottom: 13px; }
+    .field label { display: block; font-size: 12px; font-weight: 600; color: var(--text-secondary); margin-bottom: 5px; }
+    .input {
+      width: 100%; padding: 11px 13px; border-radius: 13px; border: 1.5px solid var(--border);
+      background: var(--bg-elevated); color: var(--text-primary); font-size: 15px; outline: none;
+    }
+    .input:focus { border-color: var(--accent); }
+    .card {
+      background: var(--bg-card); border: 1px solid var(--border); border-radius: 18px;
+      padding: 15px; margin-bottom: 13px;
+    }
+    .card-title { font-size: 12.5px; font-weight: 700; color: var(--text-secondary); text-transform: uppercase; letter-spacing: 0.4px; margin: 0 0 10px; }
+
+    /* Auth */
+    #auth-screen {
+      position: fixed; inset: 0; z-index: 1500; display: flex; align-items: center; justify-content: center;
+      padding: 20px; background: radial-gradient(circle at 20% 20%, rgba(59,130,246,0.22), transparent 55%), var(--bg-app);
+      overflow-y: auto;
+    }
+    .auth-card { width: 100%; max-width: 390px; border-radius: 26px; padding: 24px 20px; }
+    .brand-logo {
+      width: 60px; height: 60px; margin: 0 auto 10px; border-radius: 18px;
+      background: linear-gradient(135deg, #22c55e, #2563eb); color: #fff; font-weight: 900; font-size: 18px;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .seg-tabs {
+      display: grid; grid-template-columns: 1fr 1fr; background: var(--bg-elevated);
+      padding: 4px; border-radius: 14px; margin-bottom: 14px; border: 1px solid var(--border);
+    }
+    .seg-tab { border: none; background: transparent; color: var(--text-secondary); padding: 9px; border-radius: 10px; font-weight: 700; font-size: 13px; cursor: pointer; }
+    .seg-tab.active { background: var(--bg-card); color: var(--text-primary); box-shadow: 0 2px 8px rgba(0,0,0,0.12); }
+
+    /* Map */
+    #app-shell { position: relative; width: 100%; height: 100dvh; overflow: hidden; }
+    #map { position: absolute; inset: 0; z-index: 1; background: var(--bg-app); }
+    .maplibregl-ctrl-bottom-left, .maplibregl-ctrl-bottom-right { display: none !important; }
+    .map-top-bar {
+      position: absolute; top: max(10px, env(safe-area-inset-top)); left: 12px; right: 12px;
+      z-index: 460; display: flex; flex-direction: column; gap: 8px; max-width: 560px; margin: 0 auto; pointer-events: none;
+    }
+    .thin-search-bar {
+      pointer-events: auto; display: flex; align-items: center; gap: 9px; height: 40px; padding: 0 14px;
+      border-radius: 15px; color: var(--text-secondary); font-size: 14px; cursor: pointer;
+    }
+    .map-person-row { display: flex; align-items: flex-start; gap: 8px; pointer-events: none; }
+    .person-circle-btn {
+      pointer-events: auto; width: 42px; height: 42px; border-radius: 50%; border: 1px solid var(--glass-border);
+      display: flex; align-items: center; justify-content: center; font-size: 19px; cursor: pointer; color: var(--text-primary);
+    }
+    .mode-pop {
+      pointer-events: auto; border-radius: 18px; padding: 10px; width: 100%; max-width: 310px;
+      animation: fadePop 0.15s ease;
+    }
+    @keyframes fadePop { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: translateY(0); } }
+    .mode-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; margin-bottom: 8px; }
+    .mode-chip {
+      border: 1px solid var(--border); background: var(--bg-card); color: var(--text-primary);
+      border-radius: 12px; padding: 8px 9px; font-size: 12.5px; font-weight: 700; cursor: pointer;
+      display: flex; align-items: center; gap: 6px;
+    }
+    .mode-chip.active { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); }
+
+    .map-right-zoom {
+      position: absolute; right: 12px; top: 50%; transform: translateY(-50%); z-index: 460;
+      display: flex; flex-direction: column; border-radius: 24px; overflow: hidden;
+    }
+    .zoom-circle-btn {
+      width: 44px; height: 44px; border: none; background: transparent; color: var(--text-primary);
+      font-size: 22px; display: flex; align-items: center; justify-content: center; cursor: pointer;
+    }
+    .zoom-sep { height: 1px; background: var(--border); margin: 0 8px; }
+    .map-right-bottom {
+      position: absolute; right: 12px; bottom: calc(var(--nav-h) + 22px + env(safe-area-inset-bottom));
+      z-index: 460; display: flex; flex-direction: column; gap: 10px;
+    }
+    .round-map-btn {
+      width: 46px; height: 46px; border-radius: 50%; color: var(--text-primary);
+      display: flex; align-items: center; justify-content: center; cursor: pointer;
+    }
+
+    /* Markers */
+    .ml-user-wrap { display: flex; flex-direction: column; align-items: center; cursor: pointer; user-select: none; }
+    .ml-top-pill {
+      margin-bottom: 3px; background: rgba(15,23,42,0.88); color: #fff; border: 1px solid rgba(255,255,255,0.18);
+      padding: 2px 8px; border-radius: 999px; font-size: 10px; font-weight: 700; white-space: nowrap;
+    }
+    .ml-avatar {
+      width: 40px; height: 40px; border-radius: 50%; border: 3px solid #fff;
+      background: linear-gradient(135deg,#2563eb,#10b981); color: #fff; font-weight: 800; font-size: 14px;
+      display: flex; align-items: center; justify-content: center; overflow: hidden; box-shadow: 0 4px 14px rgba(0,0,0,0.4);
+    }
+    .ml-avatar img { width: 100%; height: 100%; object-fit: cover; }
+    .ml-bottom-pill {
+      margin-top: 3px; background: var(--bg-card); color: var(--text-primary); border: 1px solid var(--border);
+      padding: 2px 8px; border-radius: 999px; font-size: 10px; font-weight: 700; white-space: nowrap;
+      display: flex; align-items: center; gap: 4px;
+    }
+    .saved-pin-marker {
+      display: flex; flex-direction: column; align-items: center; cursor: pointer;
+    }
+    .saved-pin-bubble {
+      background: var(--accent); color: #fff; padding: 4px 9px; border-radius: 999px;
+      font-size: 11px; font-weight: 800; border: 2px solid #fff; box-shadow: 0 4px 12px rgba(0,0,0,0.35);
+      white-space: nowrap;
+    }
+    .saved-pin-dot { width: 8px; height: 8px; border-radius: 50%; background: #fff; border: 2px solid var(--accent); margin-top: 2px; }
+
+    /* Sheets & Route HUD */
+    .map-sheet, .route-hud {
+      position: absolute; left: 12px; right: 12px; bottom: calc(var(--nav-h) + 16px + env(safe-area-inset-bottom));
+      max-width: 540px; margin: 0 auto; z-index: 485; border-radius: 22px; padding: 15px 16px;
+      max-height: 56dvh; overflow-y: auto;
+    }
+    .sheet-header { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; margin-bottom: 10px; }
+    .sheet-close {
+      background: var(--bg-elevated); border: 1px solid var(--border); color: var(--text-secondary);
+      width: 30px; height: 30px; border-radius: 50%; display: flex; align-items: center; justify-content: center; cursor: pointer; flex-shrink: 0;
+    }
+
+    /* Overlay Tabs */
+    .tab-page {
+      position: absolute; inset: 0; z-index: 600; background: var(--bg-app); overflow-y: auto;
+      padding: max(14px, env(safe-area-inset-top)) 14px calc(var(--nav-h) + 26px + env(safe-area-inset-bottom));
+    }
+    .tab-container { max-width: 600px; margin: 0 auto; }
+    .page-title { font-size: 23px; font-weight: 800; margin: 4px 0 14px; }
+
+    /* Telegram Profile (Photo 2) */
+    .tg-prof-wrap { padding: 0 0 calc(var(--nav-h) + 34px + env(safe-area-inset-bottom)) 0 !important; }
+    .tg-hero {
+      position: relative; width: 100%; height: 290px; background: linear-gradient(135deg, #1d2b44, #0f172a);
+      overflow: hidden; display: flex; flex-direction: column; justify-content: flex-end;
+    }
+    .tg-hero-img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+    .tg-hero-grad {
+      position: absolute; inset: 0;
+      background: linear-gradient(to bottom, rgba(0,0,0,0.38) 0%, transparent 40%, rgba(9,12,18,0.88) 100%);
+    }
+    .tg-hero-top {
+      position: absolute; top: max(12px, env(safe-area-inset-top)); left: 12px; right: 12px;
+      display: flex; justify-content: space-between; align-items: center; z-index: 3;
+    }
+    .tg-icon-pill {
+      width: 38px; height: 38px; border-radius: 50%; border: 1px solid rgba(255,255,255,0.22);
+      background: rgba(15,20,30,0.52); backdrop-filter: blur(14px); color: #fff;
+      font-size: 18px; display: flex; align-items: center; justify-content: center; cursor: pointer;
+    }
+    .tg-hero-info { position: relative; z-index: 2; padding: 14px 16px; color: #fff; }
+    .tg-hero-nick { font-size: 26px; font-weight: 900; line-height: 1.15; text-shadow: 0 2px 10px rgba(0,0,0,0.5); }
+    .tg-hero-sub { font-size: 13px; opacity: 0.85; margin-top: 3px; }
+    .tg-prof-body { padding: 12px 14px; max-width: 600px; margin: 0 auto; }
+    .tg-actions-row { display: grid; gap: 8px; margin-bottom: 12px; }
+    .tg-act-btn {
+      border-radius: 16px; padding: 11px 6px; display: flex; flex-direction: column; align-items: center;
+      gap: 4px; font-size: 12px; font-weight: 700; color: var(--text-primary); cursor: pointer; text-align: center;
+    }
+    .tg-music-card {
+      border-radius: 16px; padding: 11px 13px; margin-bottom: 12px;
+      display: flex; align-items: center; gap: 12px; cursor: pointer;
+    }
+    .tg-music-cover {
+      width: 44px; height: 44px; border-radius: 11px; background: var(--bg-elevated);
+      display: flex; align-items: center; justify-content: center; font-size: 20px; overflow: hidden; flex-shrink: 0;
+    }
+    .tg-music-cover img { width: 100%; height: 100%; object-fit: cover; }
+    .tg-info-list { background: var(--bg-card); border: 1px solid var(--border); border-radius: 18px; overflow: hidden; }
+    .tg-info-row { padding: 12px 15px; border-bottom: 1px solid var(--border); }
+    .tg-info-row:last-child { border-bottom: none; }
+    .tg-info-val { font-size: 15px; font-weight: 600; }
+    .tg-info-lbl { font-size: 12px; color: var(--text-secondary); margin-top: 2px; }
+
+    /* Music Player Bar (Photo 3: NO prev/next/heart) */
+    #music-player-bar {
+      position: fixed; left: 10px; right: 10px; bottom: calc(var(--nav-h) + 18px + env(safe-area-inset-bottom));
+      max-width: 560px; margin: 0 auto; z-index: 940; border-radius: 20px; padding: 12px 14px;
+    }
+
+    /* Fullscreen Subscreens (Edit, UZ, Settings) */
+    .subscreen {
+      position: fixed; inset: 0; z-index: 980; background: var(--bg-app); overflow-y: auto;
+      padding-bottom: 36px;
+    }
+    .subscreen-hdr {
+      position: sticky; top: 0; z-index: 10; display: flex; align-items: center; justify-content: space-between;
+      padding: max(12px, env(safe-area-inset-top)) 14px 12px;
+      background: var(--bg-glass); backdrop-filter: blur(18px); border-bottom: 1px solid var(--border);
+    }
+    .subscreen-body { max-width: 580px; margin: 0 auto; padding: 14px; }
+
+    /* Telegram Glass Bottom Nav */
+    #bottom-nav {
+      position: fixed; left: 10px; right: 10px; bottom: max(10px, env(safe-area-inset-bottom));
+      max-width: 640px; margin: 0 auto; height: var(--nav-h); z-index: 900; border-radius: 24px;
+      display: grid; grid-template-columns: repeat(6, 1fr); padding: 4px; gap: 2px;
+    }
+    .nav-btn {
+      position: relative; border: none; background: transparent; color: var(--text-secondary);
+      border-radius: 18px; display: flex; flex-direction: column; align-items: center; justify-content: center;
+      gap: 3px; font-size: 10px; font-weight: 700; cursor: pointer; white-space: nowrap; padding: 0 2px;
+    }
+    @media (max-width: 365px) { .nav-btn { font-size: 9px; } }
+    .nav-btn.active { background: var(--accent-soft); color: var(--accent); }
+    .nav-badge {
+      position: absolute; top: 4px; right: calc(50% - 17px); min-width: 16px; height: 16px; padding: 0 4px;
+      border-radius: 999px; background: var(--danger); color: #fff; font-size: 9.5px; font-weight: 800;
+      display: flex; align-items: center; justify-content: center;
+    }
+
+    /* Speedometer (Photo 4) */
+    .spd4-body { display: grid; grid-template-columns: 1.05fr 0.95fr; gap: 12px; align-items: center; }
+    @media (max-width: 370px) { .spd4-body { grid-template-columns: 1fr; } }
+    .spd4-dial-wrap { position: relative; width: 100%; max-width: 210px; margin: 0 auto; aspect-ratio: 1/1; }
+    .spd4-dial-readout { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; padding-top: 18px; pointer-events: none; }
+    .spd4-stats-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 10px; }
+    .spd4-stat-tile { background: var(--bg-elevated); border: 1px solid var(--border); border-radius: 13px; padding: 9px; }
+    .spd4-start-btn {
+      width: 100%; border: none; border-radius: 999px; padding: 12px; background: #ef4444; color: #fff;
+      font-size: 14.5px; font-weight: 800; cursor: pointer;
+    }
+    .spd4-start-btn.running { background: #334155; }
+    .spd4-bars { display: inline-flex; align-items: flex-end; gap: 2px; height: 12px; }
+    .spd4-bars span { width: 3px; border-radius: 2px; background: var(--text-secondary); opacity: 0.35; }
+    .spd4-bars.ok span { background: #22c55e; opacity: 1; }
+    .spd4-bars span:nth-child(1) { height: 4px; } .spd4-bars span:nth-child(2) { height: 8px; } .spd4-bars span:nth-child(3) { height: 12px; }
+
+    /* Steps & Wheel */
+    .perm-fullscreen {
+      position: fixed; inset: 0; z-index: 1200; background: var(--bg-app);
+      display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 28px; text-align: center;
+    }
+    .steps-ring-wrap { position: relative; width: 170px; height: 170px; margin: 4px auto 12px; display: flex; align-items: center; justify-content: center; }
+    .steps-ring-svg { position: absolute; inset: 0; transform: rotate(-90deg); }
+    .steps-stats-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    .step-stat-pill { background: var(--bg-elevated); border: 1px solid var(--border); border-radius: 13px; padding: 9px 6px; text-align: center; }
+    .week-rings-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; text-align: center; }
+    .day-ring-btn { background: transparent; border: 2px solid transparent; border-radius: 13px; padding: 5px 2px; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 3px; color: var(--text-primary); }
+    .day-ring-btn.selected { background: var(--accent-soft); border-color: var(--accent); }
+    .day-ring-box { position: relative; width: 38px; height: 38px; display: flex; align-items: center; justify-content: center; }
+    .day-ring-box svg { position: absolute; inset: 0; transform: rotate(-90deg); }
+    .wheels-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+    .wheel-box { background: var(--bg-elevated); border: 1px solid var(--border); border-radius: 15px; padding: 8px; text-align: center; }
+    .wheel-viewport {
+      height: 120px; overflow-y: auto; scroll-snap-type: y mandatory; scrollbar-width: none;
+      -webkit-mask-image: linear-gradient(to bottom, transparent 0%, #000 32%, #000 68%, transparent 100%);
+      mask-image: linear-gradient(to bottom, transparent 0%, #000 32%, #000 68%, transparent 100%);
+    }
+    .wheel-viewport::-webkit-scrollbar { display: none; }
+    .wheel-spacer { height: 40px; }
+    .wheel-item { height: 40px; display: flex; align-items: center; justify-content: center; scroll-snap-align: center; font-size: 14.5px; color: var(--text-secondary); cursor: pointer; }
+    .wheel-item.active { font-size: 18px; font-weight: 900; color: var(--accent); }
+
+    /* Search */
+    .search-menus-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 12px; }
+    .search-menu-tile { background: var(--bg-card); border: 1px solid var(--border); border-radius: 15px; padding: 11px 6px; text-align: center; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 5px; color: var(--text-primary); }
+    .search-menu-tile.active { border-color: var(--accent); background: var(--accent-soft); }
+
+    /* Friends & Telegram Glass Chat (Photos 5 & 6) */
+    .friend-card { display: flex; align-items: center; gap: 11px; padding: 11px; border-radius: 16px; background: var(--bg-elevated); border: 1px solid var(--border); margin-bottom: 9px; }
+    .friend-avatar { width: 44px; height: 44px; border-radius: 50%; background: linear-gradient(135deg,#3b82f6,#8b5cf6); color: #fff; font-weight: 800; display: flex; align-items: center; justify-content: center; overflow: hidden; flex-shrink: 0; }
+    .friend-avatar img { width: 100%; height: 100%; object-fit: cover; }
+
+    #chat-room-view {
+      position: fixed; inset: 0; z-index: 950; background-color: var(--bg-app);
+      background-size: cover; background-position: center; display: flex; flex-direction: column;
+    }
+    .chat-hdr-float {
+      position: relative; z-index: 5; display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      padding: max(10px, env(safe-area-inset-top)) 12px 8px;
+    }
+    .chat-glass-pill {
+      background: rgba(20, 25, 34, 0.56); backdrop-filter: blur(20px) saturate(160%); -webkit-backdrop-filter: blur(20px) saturate(160%);
+      border: 1px solid rgba(255,255,255,0.16); color: #fff; border-radius: 999px;
+      box-shadow: 0 6px 20px rgba(0,0,0,0.28);
+    }
+    .chat-float-date {
+      position: absolute; top: calc(max(10px, env(safe-area-inset-top)) + 62px); left: 50%; transform: translateX(-50%);
+      z-index: 6; padding: 4px 12px; border-radius: 999px; font-size: 12px; font-weight: 700;
+      opacity: 0; pointer-events: none; transition: opacity 0.25s ease;
+    }
+    .chat-float-date.show { opacity: 1; }
+    .chat-messages-scroll { flex: 1; overflow-y: auto; padding: 10px 12px; display: flex; flex-direction: column; gap: 8px; }
+    .msg-row { display: flex; flex-direction: column; }
+    .msg-row.mine { align-self: flex-end; align-items: flex-end; }
+    .msg-row.theirs { align-self: flex-start; align-items: flex-start; }
+    .msg-bubble {
+      padding: 9px 13px; border-radius: 18px; font-size: 14.5px; line-height: 1.38; cursor: pointer;
+      word-break: break-word; border: 1px solid rgba(255,255,255,0.15);
+    }
+    .msg-bubble.is-glass { backdrop-filter: blur(18px) saturate(160%); -webkit-backdrop-filter: blur(18px) saturate(160%); }
+    .msg-meta { font-size: 10.5px; opacity: 0.8; margin-top: 3px; display: flex; justify-content: flex-end; gap: 4px; align-items: center; }
+    .msg-reactions { display: flex; gap: 4px; flex-wrap: wrap; margin-top: 3px; }
+    .react-pill { background: var(--bg-glass); backdrop-filter: blur(10px); border: 1px solid var(--border); border-radius: 999px; padding: 2px 7px; font-size: 12px; cursor: pointer; color: var(--text-primary); }
+    .chat-composer-bar { padding: 8px 10px max(10px, env(safe-area-inset-bottom)); }
+    .chat-input-pill {
+      flex: 1; display: flex; align-items: center; gap: 6px; padding: 4px 8px 4px 14px; border-radius: 24px;
+    }
+    .chat-input-pill input { flex: 1; border: none; background: transparent; color: var(--text-primary); font-size: 15px; outline: none; padding: 7px 0; }
+    .chat-circle-btn {
+      width: 42px; height: 42px; border-radius: 50%; border: none; display: flex; align-items: center; justify-content: center;
+      font-size: 18px; cursor: pointer; flex-shrink: 0;
+    }
+
+    /* Attachment Sheet (Photo 6: half -> full height) */
+    #attach-sheet {
+      position: fixed; left: 0; right: 0; bottom: 0; height: 52dvh; z-index: 1050;
+      border-top-left-radius: 24px; border-top-right-radius: 24px;
+      display: flex; flex-direction: column; transition: height 0.22s ease;
+    }
+    #attach-sheet.full { height: 92dvh; }
+    .attach-handle-area { padding: 10px; display: flex; justify-content: center; cursor: grab; touch-action: none; }
+    .attach-handle-bar { width: 42px; height: 5px; border-radius: 999px; background: var(--text-secondary); opacity: 0.45; }
+    .attach-body { flex: 1; overflow-y: auto; padding: 8px 14px; }
+    .attach-tabs {
+      display: grid; grid-template-columns: repeat(3, 1fr); border-top: 1px solid var(--border);
+      padding: 8px 6px max(10px, env(safe-area-inset-bottom));
+    }
+    .attach-tab-btn {
+      background: none; border: none; color: var(--text-secondary); font-size: 11.5px; font-weight: 700;
+      display: flex; flex-direction: column; align-items: center; gap: 3px; cursor: pointer;
+    }
+    .attach-tab-btn.active { color: var(--accent); }
+
+    .modal-backdrop {
+      position: fixed; inset: 0; z-index: 1200; background: rgba(0,0,0,0.55);
+      display: flex; align-items: flex-end; justify-content: center; padding: 14px;
+    }
+    .modal-card { width: 100%; max-width: 460px; border-radius: 22px; padding: 15px; max-height: 82dvh; overflow-y: auto; }
+    #photo-lightbox { position: fixed; inset: 0; z-index: 1400; background: rgba(0,0,0,0.92); display: flex; align-items: center; justify-content: center; padding: 14px; }
+    #photo-lightbox img { max-width: 100%; max-height: 90dvh; border-radius: 12px; }
+    #toast {
+      position: fixed; top: max(16px, env(safe-area-inset-top)); left: 50%; transform: translateX(-50%) translateY(-20px);
+      z-index: 2000; background: #0f172a; color: #fff; padding: 10px 18px; border-radius: 999px; font-size: 13px; font-weight: 600;
+      opacity: 0; pointer-events: none; transition: all 0.25s ease; max-width: 90vw; text-align: center;
+    }
+    #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+    .switch { position: relative; width: 46px; height: 26px; flex-shrink: 0; display: inline-block; }
+    .switch input { opacity: 0; width: 0; height: 0; }
+    .slider { position: absolute; inset: 0; background: var(--border); border-radius: 999px; cursor: pointer; transition: 0.2s; }
+    .slider::before { content: ""; position: absolute; width: 20px; height: 20px; left: 3px; top: 3px; background: #fff; border-radius: 50%; transition: 0.2s; }
+    .switch input:checked + .slider { background: var(--accent); }
+    .switch input:checked + .slider::before { transform: translateX(20px); }
+  </style>
+</head>
+<body data-theme="dark">
+
+  <div id="toast"></div>
+
+  <!-- AUTH -->
+  <div id="auth-screen">
+    <div class="auth-card glass">
+      <div style="text-align:center; margin-bottom:18px;">
+        <div class="brand-logo">2B2G</div>
+        <h1 style="margin:0;font-size:22px;font-weight:800;">2B2G GPS</h1>
+        <p style="margin:5px 0 0;font-size:13px;color:var(--text-secondary);">Карта Ставрополя, спидометр, шаги и чаты</p>
+      </div>
+      <div class="seg-tabs">
+        <button type="button" class="seg-tab active" id="auth-tab-login">Вход</button>
+        <button type="button" class="seg-tab" id="auth-tab-register">Регистрация</button>
+      </div>
+      <div id="auth-error" class="hidden" style="background:var(--danger-soft);color:var(--danger);padding:10px;border-radius:12px;font-size:13px;font-weight:600;margin-bottom:12px;"></div>
+      <form id="auth-form" novalidate>
+        <div class="field"><label>Логин</label><input class="input" id="auth-login" type="text" placeholder="Например: spayzex" /></div>
+        <div class="field hidden" id="auth-name-field"><label>Имя</label><input class="input" id="auth-name" type="text" placeholder="Например: AN" /></div>
+        <div class="field">
+          <label>Пароль</label>
+          <div style="position:relative;display:flex;align-items:center;">
+            <input class="input" id="auth-password" type="password" placeholder="Минимум 4 символа" />
+            <button type="button" id="toggle-pw-btn" style="position:absolute;right:10px;background:none;border:none;font-size:16px;cursor:pointer;">👁️</button>
+          </div>
+        </div>
+        <button type="submit" class="btn btn-primary" id="auth-submit-btn">Войти в 2B2G GPS</button>
+        <button type="button" class="btn btn-secondary hidden" id="auth-cancel-add-btn" style="width:100%;margin-top:8px;">Отмена</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- APP SHELL -->
+  <div id="app-shell" class="hidden">
+    <div id="map"></div>
+    <div id="map-loading-overlay" style="position:absolute;inset:0;z-index:2;display:flex;align-items:center;justify-content:center;pointer-events:none;">
+      <div class="card" style="text-align:center;">🗺️ Загрузка карты...</div>
+    </div>
+
+    <!-- Top Search + Person Circle Button -->
+    <div class="map-top-bar" id="map-top-bar">
+      <div class="thin-search-bar glass" id="map-search-trigger">
+        <span>🔍</span><span>Поиск по Ставрополю...</span>
+      </div>
+      <div class="map-person-row">
+        <button type="button" class="person-circle-btn glass" id="map-person-btn" title="Режим и тип карты">🚶</button>
+        <div class="mode-pop glass hidden" id="map-mode-pop">
+          <div style="font-size:11px;font-weight:800;color:var(--text-secondary);margin-bottom:5px;">РЕЖИМ ПЕРЕДВИЖЕНИЯ</div>
+          <div class="mode-grid">
+            <button type="button" class="mode-chip active" data-tmode="foot">🚶 Пешеход</button>
+            <button type="button" class="mode-chip" data-tmode="car">🚗 Авто</button>
+            <button type="button" class="mode-chip" data-tmode="bike">🚲 Вело</button>
+            <button type="button" class="mode-chip" data-tmode="scooter">🛴 Самокат</button>
+          </div>
+          <div style="font-size:11px;font-weight:800;color:var(--text-secondary);margin-bottom:5px;">ТИП КАРТЫ</div>
+          <div class="mode-grid" style="margin-bottom:0;">
+            <button type="button" class="mode-chip active" data-mstyle="scheme">🗺️ Схема</button>
+            <button type="button" class="mode-chip" data-mstyle="night">🌙 Ночная</button>
+            <button type="button" class="mode-chip" data-mstyle="satellite">🛰️ Спутник</button>
+            <button type="button" class="mode-chip" data-mstyle="hybrid">🌍 Гибрид</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="map-right-zoom glass" id="map-right-zoom">
+      <button type="button" class="zoom-circle-btn" id="zoom-in-btn">+</button>
+      <div class="zoom-sep"></div>
+      <button type="button" class="zoom-circle-btn" id="zoom-out-btn">−</button>
+    </div>
+
+    <div class="map-right-bottom" id="map-right-bottom">
+      <button type="button" class="round-map-btn glass" id="compass-reset-btn">
+        <svg id="compass-arrow-svg" width="22" height="22" viewBox="0 0 24 24">
+          <polygon points="12,2 15.5,12 12,10 8.5,12" fill="#ef4444" />
+          <polygon points="12,22 15.5,12 12,14 8.5,12" fill="#cbd5e1" />
+        </svg>
+      </button>
+      <button type="button" class="round-map-btn glass" id="my-gps-btn">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M21 3L3 10.53v.98l6.84 2.65L12.48 21h.98L21 3z"/></svg>
+      </button>
+    </div>
+
+    <div class="route-hud glass hidden" id="route-hud"></div>
+    <div class="map-sheet glass hidden" id="map-sheet"></div>
+
+    <!-- TAB: SPEEDOMETER (PHOTO 4) -->
+    <div class="tab-page hidden" id="tab-speed">
+      <div class="tab-container">
+        <h2 class="page-title">Спидометр</h2>
+        <div class="card">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;font-size:13px;font-weight:700;">
+            <div style="display:flex;align-items:center;gap:10px;">
+              <span id="spd4-clock">12:00</span>
+              <span style="display:inline-flex;align-items:center;gap:4px;"><span class="spd4-bars" id="spd4-bars"><span></span><span></span><span></span></span> GPS</span>
+            </div>
+            <button type="button" id="spd4-menu-btn" style="background:none;border:none;color:var(--text-primary);font-size:20px;cursor:pointer;">⋮</button>
+          </div>
+          <div class="spd4-body">
+            <div class="spd4-dial-wrap">
+              <svg viewBox="0 0 220 220" width="100%" height="100%">
+                <g id="spd4-ticks"></g>
+                <g id="spd4-needle" transform="rotate(-135 110 110)" style="transition:transform 0.25s ease-out;">
+                  <polygon points="107,110 113,110 110,30" fill="#ef4444"/><circle cx="110" cy="110" r="6" fill="#ef4444"/>
+                </g>
+              </svg>
+              <div class="spd4-dial-readout">
+                <div id="spd4-cur" style="font-size:44px;font-weight:900;line-height:1;">0</div>
+                <div style="font-size:12px;color:var(--text-secondary);font-weight:700;">км/ч</div>
+              </div>
+            </div>
+            <div>
+              <div class="spd4-stats-grid">
+                <div class="spd4-stat-tile"><div style="font-size:11px;color:var(--text-secondary);">Время</div><div id="spd4-time" style="font-size:14.5px;font-weight:800;">0 м 00 с</div></div>
+                <div class="spd4-stat-tile"><div style="font-size:11px;color:var(--text-secondary);">Максимум</div><div id="spd4-max" style="font-size:14.5px;font-weight:800;">0 км/ч</div></div>
+                <div class="spd4-stat-tile"><div style="font-size:11px;color:var(--text-secondary);">Расстояние</div><div id="spd4-dist" style="font-size:14.5px;font-weight:800;">0.0 км</div></div>
+                <div class="spd4-stat-tile"><div style="font-size:11px;color:var(--text-secondary);">Среднее</div><div id="spd4-avg" style="font-size:14.5px;font-weight:800;">0 км/ч</div></div>
+              </div>
+              <button type="button" class="spd4-start-btn" id="spd4-start-btn">▶ СТАРТ</button>
+            </div>
+          </div>
+        </div>
+        <div class="card"><h3 class="card-title">История поездок</h3><div id="spd4-trips-list"></div></div>
+      </div>
+    </div>
+
+    <!-- TAB: STEPS -->
+    <div class="tab-page hidden" id="tab-steps">
+      <div class="tab-container">
+        <h2 class="page-title">Шаги и активность</h2>
+        <div class="seg-tabs">
+          <button type="button" class="seg-tab active" id="steps-subtab-me">Мои шаги</button>
+          <button type="button" class="seg-tab" id="steps-subtab-friends">Друзья сегодня</button>
+        </div>
+        <div id="steps-view-me">
+          <div class="card">
+            <div class="steps-ring-wrap">
+              <svg class="steps-ring-svg" width="170" height="170" viewBox="0 0 170 170">
+                <defs><linearGradient id="stepsGrad" x1="0%" y1="0%" x2="100%" y2="0%"><stop offset="0%" stop-color="#10b981"/><stop offset="100%" stop-color="#2563eb"/></linearGradient></defs>
+                <circle cx="85" cy="85" r="72" fill="none" stroke="var(--bg-elevated)" stroke-width="12"/>
+                <circle id="steps-ring-fg" cx="85" cy="85" r="72" fill="none" stroke="url(#stepsGrad)" stroke-width="12" stroke-linecap="round" stroke-dasharray="452.39" stroke-dashoffset="452.39"/>
+              </svg>
+              <div style="text-align:center;z-index:1;">
+                <div id="my-steps-count" style="font-size:30px;font-weight:900;">0</div>
+                <div id="my-steps-goal-txt" style="font-size:11.5px;color:var(--text-secondary);font-weight:600;">из 5 000</div>
+                <div id="my-steps-pct" style="font-size:12px;font-weight:800;color:var(--success);">0%</div>
+              </div>
+            </div>
+            <div class="steps-stats-3">
+              <div class="step-stat-pill"><strong id="my-steps-km">0.0 км</strong><span style="font-size:11px;color:var(--text-secondary);">Сегодня</span></div>
+              <div class="step-stat-pill"><strong id="my-steps-kcal">0 ккал</strong><span style="font-size:11px;color:var(--text-secondary);">Сожжено</span></div>
+              <div class="step-stat-pill"><strong id="my-steps-speed">0 км/ч</strong><span style="font-size:11px;color:var(--text-secondary);">Скорость</span></div>
+            </div>
+          </div>
+          <div class="card"><h3 class="card-title">Неделя (нажмите на кружок)</h3><div class="week-rings-grid" id="week-rings-grid"></div></div>
+          <div class="card"><h3 class="card-title" id="week-stats-title">Статистика за неделю</h3><div id="week-stats-body"></div></div>
+          <div class="card">
+            <h3 class="card-title">Личные настройки</h3>
+            <div class="wheels-grid">
+              <div class="wheel-box"><div style="font-size:11.5px;font-weight:700;color:var(--text-secondary);">Дневная цель</div><div class="wheel-viewport" id="wheel-goal"></div></div>
+              <div class="wheel-box"><div style="font-size:11.5px;font-weight:700;color:var(--text-secondary);">Возраст (лет)</div><div class="wheel-viewport" id="wheel-age"></div></div>
+              <div class="wheel-box"><div style="font-size:11.5px;font-weight:700;color:var(--text-secondary);">Вес (кг)</div><div class="wheel-viewport" id="wheel-weight"></div></div>
+              <div class="wheel-box"><div style="font-size:11.5px;font-weight:700;color:var(--text-secondary);">Рост (см)</div><div class="wheel-viewport" id="wheel-height"></div></div>
+            </div>
+          </div>
+        </div>
+        <div id="steps-view-friends" class="hidden"><div class="card"><h3 class="card-title">Рейтинг друзей</h3><div id="friends-steps-leaderboard"></div></div></div>
+      </div>
+    </div>
+
+    <div class="perm-fullscreen hidden" id="pedometer-perm-screen">
+      <div style="width:90px;height:90px;border-radius:50%;background:var(--accent-soft);display:flex;align-items:center;justify-content:center;font-size:44px;margin-bottom:18px;">👟</div>
+      <h2 style="margin:0 0 10px;">Доступ к шагомеру</h2>
+      <p style="margin:0 0 24px;color:var(--text-secondary);max-width:300px;font-size:14px;">Разрешите доступ к акселерометру, чтобы шаги считались автоматически каждый день.</p>
+      <button type="button" class="btn btn-primary" style="max-width:280px;margin-bottom:10px;" id="grant-pedometer-btn">Разрешить</button>
+      <button type="button" class="btn btn-secondary" style="width:100%;max-width:280px;" id="skip-pedometer-btn">Только по GPS</button>
+    </div>
+
+    <!-- TAB: SEARCH (PHOTO 1) -->
+    <div class="tab-page hidden" id="tab-search">
+      <div class="tab-container">
+        <div style="display:flex;align-items:center;gap:10px;margin-bottom:12px;">
+          <div style="position:relative;flex:1;display:flex;align-items:center;">
+            <input class="input" id="search-input" type="text" placeholder="🔍 Поиск адреса или места..." style="padding-right:34px;" />
+            <button type="button" class="hidden" id="search-clear-btn" style="position:absolute;right:10px;background:none;border:none;color:var(--text-secondary);cursor:pointer;">✕</button>
+          </div>
+          <button type="button" id="search-cancel-btn" style="background:none;border:none;color:var(--accent);font-weight:700;cursor:pointer;">Отмена</button>
+        </div>
+        <div class="search-menus-row" id="search-menus-row">
+          <button type="button" class="search-menu-tile" data-smenu="go"><span style="font-size:22px;">🎭</span><span style="font-size:11.5px;font-weight:700;">Куда сходить?</span></button>
+          <button type="button" class="search-menu-tile" data-smenu="beauty"><span style="font-size:22px;">🏞️</span><span style="font-size:11.5px;font-weight:700;">Красивые места</span></button>
+          <button type="button" class="search-menu-tile" data-smenu="unvisited"><span style="font-size:22px;">🧭</span><span style="font-size:11.5px;font-weight:700;">Где мы ещё не были</span></button>
+        </div>
+        <div id="search-body"></div>
+      </div>
+    </div>
+
+    <!-- TAB: PROFILE (PHOTO 2) -->
+    <div class="tab-page tg-prof-wrap hidden" id="tab-profile">
+      <div id="profile-view-container"></div>
+    </div>
+
+    <!-- TAB: FRIENDS & CHATS -->
+    <div class="tab-page hidden" id="tab-friends">
+      <div class="tab-container">
+        <h2 class="page-title">Друзья и чаты</h2>
+        <div class="seg-tabs">
+          <button type="button" class="seg-tab active" id="friends-subtab-chats">💬 Чаты</button>
+          <button type="button" class="seg-tab" id="friends-subtab-list">👥 Друзья</button>
+        </div>
+        <div id="friends-view-chats"><div id="chats-list"></div></div>
+        <div id="friends-view-list" class="hidden">
+          <div class="card">
+            <h3 class="card-title">Добавить друга по логину</h3>
+            <div style="display:flex;gap:8px;">
+              <input class="input" id="add-friend-input" type="text" placeholder="Введите логин друга" />
+              <button type="button" class="btn btn-primary" style="width:auto;" id="add-friend-btn">Добавить</button>
+            </div>
+          </div>
+          <div class="card hidden" id="incoming-requests-card"><h3 class="card-title">Входящие заявки</h3><div id="incoming-requests-list"></div></div>
+          <div class="card hidden" id="outgoing-requests-card"><h3 class="card-title">Ожидают ответа</h3><div id="outgoing-requests-list"></div></div>
+          <div class="card"><h3 class="card-title">Мои друзья (<span id="friends-count">0</span>)</h3><div id="friends-list"></div></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- SUBSCREENS: EDIT PROFILE (PHOTO 1), UZ (PHOTO 4), SETTINGS, FRIEND PROFILE -->
+    <div class="subscreen hidden" id="profile-edit-screen"></div>
+    <div class="subscreen hidden" id="profile-uz-screen"></div>
+    <div class="subscreen hidden" id="profile-settings-screen"></div>
+    <div class="subscreen tg-prof-wrap hidden" id="friend-profile-screen"></div>
+
+    <!-- MUSIC PLAYER BAR (PHOTO 3) -->
+    <div id="music-player-bar" class="glass hidden"></div>
+
+    <!-- CHAT ROOM (PHOTO 5) -->
+    <div id="chat-room-view" class="hidden">
+      <div class="chat-hdr-float">
+        <button type="button" class="chat-circle-btn chat-glass-pill" id="chat-back-btn">←</button>
+        <div class="chat-glass-pill" id="chat-peer-pill" style="flex:1;min-width:0;display:flex;align-items:center;gap:9px;padding:4px 12px 4px 4px;cursor:pointer;">
+          <div class="friend-avatar" id="chat-peer-avatar" style="width:36px;height:36px;">?</div>
+          <div style="min-width:0;flex:1;">
+            <div id="chat-peer-name" style="font-weight:800;font-size:14.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;"></div>
+            <div id="chat-peer-status" style="font-size:11px;opacity:0.78;"></div>
+          </div>
+        </div>
+        <button type="button" class="chat-circle-btn chat-glass-pill" id="chat-menu-btn">⋮</button>
+      </div>
+
+      <div id="chat-pinned-bar" class="glass hidden" style="margin:0 12px 4px;border-radius:14px;padding:7px 12px;display:flex;justify-content:space-between;align-items:center;font-size:12px;cursor:pointer;">
+        <div style="min-width:0;flex:1;"><b style="color:var(--accent);">📌 Закреп:</b> <span id="chat-pinned-text"></span></div>
+        <button type="button" id="chat-unpin-top-btn" style="background:none;border:none;color:var(--text-secondary);font-size:15px;cursor:pointer;">✕</button>
+      </div>
+
+      <div class="chat-float-date chat-glass-pill" id="chat-float-date"></div>
+      <div class="chat-messages-scroll" id="chat-messages-scroll"></div>
+
+      <div class="chat-composer-bar">
+        <div id="chat-editing-banner" class="glass hidden" style="border-radius:12px;padding:5px 12px;margin-bottom:6px;display:flex;justify-content:space-between;font-size:12px;color:var(--accent);font-weight:700;">
+          <span>✏️ Редактирование</span>
+          <button type="button" id="chat-cancel-edit-btn" style="background:none;border:none;color:var(--danger);font-weight:800;cursor:pointer;">Отмена</button>
+        </div>
+        <div id="chat-recording-bar" class="glass hidden" style="border-radius:14px;padding:6px 12px;margin-bottom:6px;display:flex;justify-content:space-between;align-items:center;">
+          <span style="color:var(--danger);font-weight:800;font-size:13px;">🔴 ГС: <span id="chat-rec-timer">0:00</span></span>
+          <div style="display:flex;gap:8px;">
+            <button type="button" class="btn btn-secondary btn-sm" id="chat-rec-cancel">Отмена</button>
+            <button type="button" class="btn btn-primary btn-sm" style="width:auto;" id="chat-rec-send">Отправить</button>
+          </div>
+        </div>
+        <div style="display:flex;align-items:center;gap:8px;">
+          <div class="chat-input-pill glass">
+            <input id="chat-text-input" type="text" placeholder="Сообщение..." />
+            <button type="button" id="chat-attach-btn" style="background:none;border:none;color:var(--text-secondary);font-size:20px;cursor:pointer;padding:4px 6px;">📎</button>
+          </div>
+          <button type="button" class="chat-circle-btn glass" id="chat-voice-btn" style="color:var(--accent);">🎤</button>
+          <button type="button" class="chat-circle-btn hidden" id="chat-send-btn" style="background:var(--accent);color:#fff;">➤</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ATTACHMENT SHEET (PHOTO 6) -->
+    <div id="attach-sheet" class="glass hidden">
+      <div class="attach-handle-area" id="attach-handle"><div class="attach-handle-bar"></div></div>
+      <div class="attach-body" id="attach-body"></div>
+      <div class="attach-tabs">
+        <button type="button" class="attach-tab-btn active" data-atab="gallery"><span style="font-size:20px;">🖼️</span><span>Галерея</span></button>
+        <button type="button" class="attach-tab-btn" data-atab="file"><span style="font-size:20px;">📁</span><span>Файл</span></button>
+        <button type="button" class="attach-tab-btn" data-atab="geo"><span style="font-size:20px;">📍</span><span>Геопозиция</span></button>
+      </div>
+    </div>
+
+    <input type="file" id="avatar-file-input" accept="image/*" class="hidden" />
+    <input type="file" id="music-file-input" accept="audio/*" class="hidden" />
+    <input type="file" id="cover-file-input" accept="image/*" class="hidden" />
+    <input type="file" id="wallpaper-file-input" accept="image/*" class="hidden" />
+    <input type="file" id="ringtone-file-input" accept="audio/*" class="hidden" />
+    <input type="file" id="attach-gallery-input" accept="image/*,video/*" class="hidden" />
+    <input type="file" id="attach-file-input" class="hidden" />
+
+    <div class="modal-backdrop hidden" id="generic-modal"></div>
+    <div class="modal-backdrop hidden" id="msg-action-modal"></div>
+    <div id="photo-lightbox" class="hidden"><img id="photo-lightbox-img" src="" alt="" /></div>
+
+    <!-- BOTTOM GLASS NAV -->
+    <nav id="bottom-nav" class="glass">
+      <button type="button" class="nav-btn" data-tab="speed"><span>🏎️</span><span>Спид тест</span></button>
+      <button type="button" class="nav-btn" data-tab="steps"><span>👟</span><span>Шаги</span></button>
+      <button type="button" class="nav-btn" data-tab="search"><span>🔍</span><span>Поиск</span></button>
+      <button type="button" class="nav-btn active" data-tab="map"><span>🗺️</span><span>Карта</span></button>
+      <button type="button" class="nav-btn" data-tab="profile"><span>👤</span><span>Профиль</span></button>
+      <button type="button" class="nav-btn" data-tab="friends"><span>💬</span><span>Друзья</span><span class="nav-badge hidden" id="friends-nav-badge">0</span></button>
+    </nav>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+      var SUPABASE_URL = 'https://osucwoolqiekojideiwd.supabase.co';
+      var SUPABASE_KEY = 'sb_publishable_Ot71HXujoy7S3mAR7SinEg_iVmirkcK';
+      var USERS_TABLE = 'map_users';
+      var CHAT_TABLE = 'chat_messages';
+      var STV_CENTER = [45.043253, 41.968428];
+      var DB_KEY = '2b2g_db_v3';
+      var ACCOUNTS_KEY = '2b2g_accounts_v3';
+      var CHAT_KEY = '2b2g_chats_v3';
+
+      var $ = function (id) { return document.getElementById(id); };
+      var mem = {};
+      var safeLocal = {
+        get: function (k) { try { return localStorage.getItem(k); } catch (e) { return mem[k] || null; } },
+        set: function (k, v) { mem[k] = String(v); try { localStorage.setItem(k, String(v)); } catch (e) {} },
+        del: function (k) { delete mem[k]; try { localStorage.removeItem(k); } catch (e) {} }
+      };
+
+      // IndexedDB для тяжёлых медиа (музыка профиля, обложка, обои, рингтон)
+      function idbOp(mode, fn) {
+        return new Promise(function (res) {
+          try {
+            var req = indexedDB.open('2b2g_media_db', 1);
+            req.onupgradeneeded = function () { req.result.createObjectStore('kv'); };
+            req.onsuccess = function () {
+              var tx = req.result.transaction('kv', mode);
+              fn(tx.objectStore('kv'), res);
+            };
+            req.onerror = function () { res(null); };
+          } catch (e) { res(null); }
+        });
+      }
+      function idbSet(k, v) { return idbOp('readwrite', function (s, res) { var r = s.put(v, k); r.onsuccess = function () { res(true); }; r.onerror = function () { res(false); }; }); }
+      function idbGet(k) { return idbOp('readonly', function (s, res) { var r = s.get(k); r.onsuccess = function () { res(r.result || null); }; r.onerror = function () { res(null); }; }); }
+      function idbDel(k) { return idbOp('readwrite', function (s, res) { var r = s.delete(k); r.onsuccess = function () { res(true); }; r.onerror = function () { res(false); }; }); }
+
+      var Native = (window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.NativeBridge) ? window.Capacitor.Plugins.NativeBridge : null;
+
+      function esc(s) { return String(s == null ? '' : s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+      function normLogin(v) { return String(v || '').trim().toLowerCase(); }
+      function hashPw(pw) {
+        var h = 2166136261, s = '2b2g:' + String(pw);
+        for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); }
+        return (h >>> 0).toString(16);
+      }
+      function dateKey(d) { return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
+      function todayKey() { return dateKey(new Date()); }
+      function initials(n) { return String(n || '?').trim().slice(0, 2).toUpperCase(); }
+      function fmtNum(n) { return Math.round(n || 0).toLocaleString('ru-RU'); }
+      function haversine(a, b, c, d) {
+        var R = 6371000, r = function (x) { return x * Math.PI / 180; };
+        var dl = r(c - a), dn = r(d - b);
+        var k = Math.sin(dl/2)*Math.sin(dl/2) + Math.cos(r(a))*Math.cos(r(c))*Math.sin(dn/2)*Math.sin(dn/2);
+        return 2 * R * Math.atan2(Math.sqrt(k), Math.sqrt(1 - k));
+      }
+      function fmtDist(m) { return !Number.isFinite(m) ? '0 м' : (m < 1000 ? Math.round(m) + ' м' : (m / 1000).toFixed(1) + ' км'); }
+      function fmtStand(ms) {
+        var mins = Math.floor(Math.max(0, ms) / 60000);
+        if (mins < 1) return '⏱ <1 мин';
+        if (mins < 60) return '⏱ ' + mins + ' мин';
+        return '⏱ ' + Math.floor(mins/60) + ' ч ' + (mins%60) + ' м';
+      }
+      var toastT = null;
+      function showToast(msg) {
+        var el = $('toast'); el.textContent = msg; el.classList.add('show');
+        clearTimeout(toastT); toastT = setTimeout(function () { el.classList.remove('show'); }, 2600);
+      }
+
+      var STV_PLACES = [
+        { id: 'lenin_sq', name: 'Площадь Ленина', addr: 'пл. Ленина', menu: 'beauty', icon: '🏛️', lat: 45.043253, lng: 41.968428 },
+        { id: 'central_park', name: 'Центральный парк', addr: 'ул. К. Хетагурова, 11', menu: 'go', icon: '🌳', lat: 45.043219, lng: 41.973341 },
+        { id: 'fortress_hill', name: 'Крепостная гора', addr: 'ул. Суворова, 2', menu: 'beauty', icon: '🏰', lat: 45.048922, lng: 41.974728 },
+        { id: 'victory_park', name: 'Парк Победы', addr: 'ул. Шпаковская, 111', menu: 'go', icon: '🎡', lat: 45.020861, lng: 41.926306 },
+        { id: 'koms_pond', name: 'Комсомольский пруд', addr: 'ул. Кавалерийская, 25', menu: 'beauty', icon: '🌊', lat: 45.050000, lng: 41.955000 },
+        { id: 'vladimir_sq', name: 'Владимирская площадь', addr: 'пл. Св. Князя Владимира', menu: 'beauty', icon: '⛲', lat: 45.023501, lng: 41.896212 },
+        { id: 'tiflis_gates', name: 'Тифлисские ворота', addr: 'просп. Карла Маркса, 6', menu: 'beauty', icon: '⛩️', lat: 45.051817, lng: 41.992854 },
+        { id: 'tamansky', name: 'Смотровая Таманского леса', addr: 'Таманский лес', menu: 'beauty', icon: '🌲', lat: 45.053379, lng: 41.934313 },
+        { id: 'kosmos', name: 'Мегацентр Коsмос', addr: 'ул. Доваторцев, 75А', menu: 'go', icon: '🛍️', lat: 44.997477, lng: 41.923153 },
+        { id: 'drama', name: 'Театр драмы', addr: 'пл. Ленина, 1', menu: 'go', icon: '🎭', lat: 45.044510, lng: 41.969340 },
+        { id: 'ncfu', name: 'СКФУ', addr: 'ул. Пушкина, 1', menu: 'go', icon: '🎓', lat: 45.042438, lng: 41.960942 },
+        { id: 'manezh', name: 'Легкоатлетический манеж', addr: 'ул. Тухачевского, 18/2', menu: 'go', icon: '🏃', lat: 45.013120, lng: 41.906120 }
+      ];
+      var CORRIDORS = [
+        { coords: [[41.948,45.040],[41.976,45.043],[41.988,45.044]], tr: 2, sl: 0 },
+        { coords: [[41.944,45.036],[41.980,45.039]], tr: 1, sl: 0 },
+        { coords: [[41.930,45.030],[41.982,45.035]], tr: 2, sl: 1 },
+        { coords: [[41.923,44.995],[41.928,45.032],[41.938,45.042]], tr: 2, sl: 0 },
+        { coords: [[41.922,45.041],[41.918,45.078]], tr: 2, sl: 1 },
+        { coords: [[41.908,45.020],[41.946,45.022]], tr: 1, sl: 0 },
+        { coords: [[41.968,45.046],[41.994,45.052]], tr: 1, sl: 2 },
+        { coords: [[41.956,45.049],[41.974,45.050]], tr: 1, sl: 2 }
+      ];
+
+      // ==================== SUPABASE ====================
+      async function sbFetch(path, opts) {
+        opts = opts || {};
+        var res = await fetch(SUPABASE_URL + '/rest/v1/' + path, {
+          method: opts.method || 'GET',
+          headers: Object.assign({ 'apikey': SUPABASE_KEY, 'Content-Type': 'application/json' }, opts.headers || {}),
+          body: opts.body ? JSON.stringify(opts.body) : undefined
+        });
+        if (!res.ok) {
+          var t = ''; try { t = await res.text(); } catch (e) {}
+          var err = new Error(t); err.status = res.status; throw err;
+        }
+        if (res.status === 204) return null;
+        var s = await res.text();
+        return s ? JSON.parse(s) : null;
+      }
+
+      function defaultChatCfg() {
+        return { glass: true, glassColor: '#1e293b', textWidth: 80, myColor: '#2563eb', unreadColor: '#94a3b8', readColor: '#38bdf8' };
+      }
+
+      function toDbRow(u) {
+        return {
+          login: u.login, display_name: u.displayName || u.login, password_hash: u.passwordHash,
+          avatar: u.avatar || '', theme: u.theme || 'dark', share_location: u.shareLocation !== false,
+          lat: u.lat != null ? u.lat : STV_CENTER[0], lng: u.lng != null ? u.lng : STV_CENTER[1],
+          speed_kmh: u.speedKmh || 0, loc_updated_at: u.locUpdatedAt || Date.now(),
+          loc_label: JSON.stringify({ label: u.locLabel || '', stationarySince: u.stationarySince || Date.now(), battery: u.battery != null ? u.battery : 100, charging: !!u.charging }),
+          step_goal: u.stepGoal || 5000,
+          steps_by_date: Object.assign({}, u.stepsByDate || {}, {
+            __meta: {
+              age: u.age || 22, weight: u.weight || 70, height: u.height || 175,
+              lastName: u.lastName || '', bio: u.bio || '', phone: u.phone || '',
+              nickColor: u.nickColor || '#ffffff',
+              musicName: u.musicName || '',
+              savedPins: u.savedPins || [], visitedPlaces: u.visitedPlaces || [], routeHistory: u.routeHistory || [],
+              chatCfg: u.chatCfg || defaultChatCfg(), friendAliases: u.friendAliases || {}
+            }
+          }),
+          all_time_max_speed: u.allTimeMaxSpeed || 0, speed_trips: u.speedTrips || [],
+          is_bot: false, friends: u.friends || [], requests_in: u.requestsIn || [], requests_out: u.requestsOut || []
+        };
+      }
+
+      function fromDbRow(r) {
+        var loc = { stationarySince: Number(r.loc_updated_at) || Date.now(), battery: null, charging: false };
+        try { if (r.loc_label && r.loc_label[0] === '{') loc = Object.assign(loc, JSON.parse(r.loc_label)); } catch (e) {}
+        var rawS = r.steps_by_date || {}, meta = rawS.__meta || {}, stepsClean = {};
+        Object.keys(rawS).forEach(function (k) { if (k !== '__meta') stepsClean[k] = rawS[k]; });
+        return {
+          login: r.login, displayName: r.display_name || r.login, passwordHash: r.password_hash,
+          avatar: r.avatar || '', theme: r.theme || 'dark', shareLocation: r.share_location !== false,
+          lat: r.lat != null ? r.lat : STV_CENTER[0], lng: r.lng != null ? r.lng : STV_CENTER[1],
+          speedKmh: r.speed_kmh || 0, locUpdatedAt: Number(r.loc_updated_at) || Date.now(),
+          stationarySince: Number(loc.stationarySince) || Date.now(), battery: loc.battery, charging: !!loc.charging,
+          stepGoal: r.step_goal || 5000, age: meta.age || 22, weight: meta.weight || 70, height: meta.height || 175,
+          lastName: meta.lastName || '', bio: meta.bio || '', phone: meta.phone || '',
+          nickColor: meta.nickColor || '#ffffff', musicName: meta.musicName || '',
+          savedPins: Array.isArray(meta.savedPins) ? meta.savedPins : [],
+          visitedPlaces: Array.isArray(meta.visitedPlaces) ? meta.visitedPlaces : [],
+          routeHistory: Array.isArray(meta.routeHistory) ? meta.routeHistory : [],
+          chatCfg: Object.assign(defaultChatCfg(), meta.chatCfg || {}),
+          friendAliases: meta.friendAliases || {},
+          stepsByDate: stepsClean, allTimeMaxSpeed: r.all_time_max_speed || 0,
+          speedTrips: Array.isArray(r.speed_trips) ? r.speed_trips : [],
+          isBot: false, friends: Array.isArray(r.friends) ? r.friends : [],
+          requestsIn: Array.isArray(r.requests_in) ? r.requests_in : [],
+          requestsOut: Array.isArray(r.requests_out) ? r.requests_out : []
+        };
+      }
+
+      // ==================== LOCAL MULTI-ACCOUNT DB ====================
+      var db = { users: {} };
+      try { var rawDb = JSON.parse(safeLocal.get(DB_KEY) || '{}'); if (rawDb && rawDb.users) db = rawDb; } catch (e) {}
+      var accountsState = { list: [], active: null };
+      try { var rawAcc = JSON.parse(safeLocal.get(ACCOUNTS_KEY) || '{}'); if (Array.isArray(rawAcc.list)) accountsState = rawAcc; } catch (e) {}
+      var activeLogin = (accountsState.active && db.users[accountsState.active]) ? accountsState.active : null;
+      var addingAccountMode = false;
+      var pushTimer = null, lastFriendMutTs = 0;
+
+      function saveAccounts() { safeLocal.set(ACCOUNTS_KEY, JSON.stringify(accountsState)); }
+      function saveDb(pushCloud) {
+        if (pushCloud === undefined) pushCloud = true;
+        safeLocal.set(DB_KEY, JSON.stringify(db));
+        if (pushCloud && activeLogin) {
+          clearTimeout(pushTimer);
+          pushTimer = setTimeout(function () {
+            var u = currentUser(); if (u) sbFetch(USERS_TABLE + '?on_conflict=login', { method: 'POST', headers: { 'Prefer': 'resolution=merge-duplicates,return=minimal' }, body: toDbRow(u) }).catch(function () {});
+          }, 800);
+        }
+      }
+      function currentUser() { return activeLogin ? db.users[activeLogin] : null; }
+
+      // ==================== AUTH & MULTI-ACCOUNT ====================
+      var authMode = 'login';
+      function setAuthMode(m) {
+        authMode = m;
+        $('auth-tab-login').classList.toggle('active', m === 'login');
+        $('auth-tab-register').classList.toggle('active', m === 'register');
+        $('auth-name-field').classList.toggle('hidden', m === 'login');
+        $('auth-submit-btn').textContent = m === 'login' ? 'Войти' : 'Создать аккаунт';
+        $('auth-error').classList.add('hidden');
+      }
+      $('auth-tab-login').onclick = function () { setAuthMode('login'); };
+      $('auth-tab-register').onclick = function () { setAuthMode('register'); };
+      $('toggle-pw-btn').onclick = function () { var i = $('auth-password'); i.type = i.type === 'password' ? 'text' : 'password'; };
+      $('auth-cancel-add-btn').onclick = function () {
+        addingAccountMode = false;
+        $('auth-screen').classList.add('hidden');
+        $('app-shell').classList.remove('hidden');
+      };
+
+      function completeSignIn(login) {
+        activeLogin = login;
+        addingAccountMode = false;
+        if (accountsState.list.indexOf(login) === -1) {
+          if (accountsState.list.length >= 3) accountsState.list.shift();
+          accountsState.list.push(login);
+        }
+        accountsState.active = login;
+        saveAccounts();
+        $('auth-screen').classList.add('hidden');
+        $('app-shell').classList.remove('hidden');
+        applyTheme(currentUser().theme || 'dark');
+        switchTab('map');
+        initMap();
+        initBatteryMonitor();
+        startGpsTracking(true);
+        startPedometerIfGranted();
+        pullUsersFromCloud();
+        pullChatsFromCloud();
+        if (Native) {
+          try {
+            Native.requestAllPermissions();
+            Native.setActiveUser({ login: login, supabaseUrl: SUPABASE_URL, supabaseKey: SUPABASE_KEY, lastMsgTs: Date.now() });
+            Native.getPendingChatPeer().then(function (r) { if (r && r.peer) openChatWith(r.peer); });
+          } catch (e) {}
+        }
+        refreshAllViews();
+      }
+
+      $('auth-form').addEventListener('submit', async function (e) {
+        e.preventDefault();
+        var rawL = $('auth-login').value, login = normLogin(rawL), pw = $('auth-password').value, dn = $('auth-name').value.trim();
+        var showErr = function (m) { var el = $('auth-error'); el.textContent = m; el.classList.remove('hidden'); };
+        if (login.length < 3 || !/^[a-zа-яё0-9_.-]+$/i.test(login)) return showErr('Логин от 3 символов (a-z, 0-9, _ . -)');
+        if (pw.length < 4) return showErr('Пароль минимум 4 символа');
+        var btn = $('auth-submit-btn'); btn.disabled = true;
+        try {
+          if (authMode === 'login') {
+            var u = db.users[login] || null;
+            try { var rs = await sbFetch(USERS_TABLE + '?login=eq.' + encodeURIComponent(login) + '&limit=1'); if (rs && rs.length) u = fromDbRow(rs[0]); } catch (err) {}
+            if (!u) return showErr('Аккаунт не найден');
+            if (u.passwordHash !== hashPw(pw)) return showErr('Неверный пароль');
+            db.users[login] = u; saveDb(false); completeSignIn(login);
+          } else {
+            try { var d = await sbFetch(USERS_TABLE + '?login=eq.' + encodeURIComponent(login) + '&limit=1'); if (d && d.length) return showErr('Логин занят'); } catch (err) {}
+            var nu = {
+              login: login, displayName: dn || rawL.trim(), passwordHash: hashPw(pw),
+              avatar: '', theme: 'dark', shareLocation: true, lat: STV_CENTER[0], lng: STV_CENTER[1],
+              speedKmh: 0, locUpdatedAt: Date.now(), stationarySince: Date.now(), battery: 100, charging: false,
+              stepGoal: 5000, age: 22, weight: 70, height: 175, lastName: '', bio: '', phone: '',
+              nickColor: '#ffffff', musicName: '', savedPins: [], visitedPlaces: [], routeHistory: [],
+              chatCfg: defaultChatCfg(), friendAliases: {}, stepsByDate: {}, speedTrips: [],
+              friends: [], requestsIn: [], requestsOut: []
+            };
+            db.users[login] = nu; saveDb(false);
+            await sbFetch(USERS_TABLE + '?on_conflict=login', { method: 'POST', headers: { 'Prefer': 'resolution=merge-duplicates,return=minimal' }, body: toDbRow(nu) }).catch(function () {});
+            completeSignIn(login);
+          }
+        } finally { btn.disabled = false; }
+      });
+
+      function switchToAccount(targetLogin) {
+        if (!db.users[targetLogin]) return;
+        activeLogin = targetLogin;
+        accountsState.active = targetLogin;
+        saveAccounts();
+        activeChatPeer = null;
+        $('chat-room-view').classList.add('hidden');
+        $('profile-edit-screen').classList.add('hidden');
+        applyTheme(currentUser().theme || 'dark');
+        if (Native) {
+          try { Native.setActiveUser({ login: targetLogin, supabaseUrl: SUPABASE_URL, supabaseKey: SUPABASE_KEY, lastMsgTs: Date.now() }); } catch (e) {}
+        }
+        pullUsersFromCloud(); pullChatsFromCloud(); refreshAllViews();
+        showToast('Аккаунт: @' + targetLogin);
+      }
+
+      function logoutCurrentAccount() {
+        accountsState.list = accountsState.list.filter(function (x) { return x !== activeLogin; });
+        if (accountsState.list.length > 0) {
+          saveAccounts();
+          switchToAccount(accountsState.list[0]);
+        } else {
+          accountsState.active = null; saveAccounts();
+          activeLogin = null;
+          if (Native) { try { Native.clearActiveUser(); } catch (e) {} }
+          $('profile-edit-screen').classList.add('hidden');
+          $('app-shell').classList.add('hidden');
+          $('auth-cancel-add-btn').classList.add('hidden');
+          $('auth-screen').classList.remove('hidden');
+        }
+      }
+
+      // ==================== MAP (2GIS / YANDEX STYLE + SATELLITE / HYBRID) ====================
+      var map = null, mapLoaded = false, transportMode = 'foot', mapStyleMode = 'scheme';
+      var myMarker = null, friendMarkers = {}, savedPinMarkers = [], tempPointMarker = null;
+      var activeRouteInfo = null, userTrails = {};
+
+      function loadMapLibre() {
+        if (window.maplibregl) return Promise.resolve(window.maplibregl);
+        return new Promise(function (res, rej) {
+          var l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css'; document.head.appendChild(l);
+          var s = document.createElement('script'); s.src = 'https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js'; s.async = true;
+          s.onload = function () { res(window.maplibregl); };
+          s.onerror = function () {
+            var s2 = document.createElement('script'); s2.src = 'https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.js';
+            s2.onload = function () { res(window.maplibregl); }; s2.onerror = rej; document.body.appendChild(s2);
+          };
+          document.body.appendChild(s);
+        });
+      }
+
+      function getStyleSpec(mode) {
+        if (mode === 'satellite') {
+          return {
+            version: 8,
+            sources: { esri: { type: 'raster', tiles: ['https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'], tileSize: 256 } },
+            layers: [{ id: 'sat', type: 'raster', source: 'esri' }]
+          };
+        }
+        if (mode === 'hybrid') {
+          return {
+            version: 8,
+            glyphs: 'https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf',
+            sources: {
+              esri: { type: 'raster', tiles: ['https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'], tileSize: 256 },
+              om: { type: 'vector', url: 'https://tiles.openfreemap.org/planet' }
+            },
+            layers: [
+              { id: 'sat', type: 'raster', source: 'esri' },
+              { id: 'hyb-roads', type: 'line', source: 'om', 'source-layer': 'transportation', paint: { 'line-color': 'rgba(255,255,255,0.45)', 'line-width': 1.8 } },
+              { id: 'hyb-names', type: 'symbol', source: 'om', 'source-layer': 'transportation_name', layout: { 'text-field': ['coalesce', ['get', 'name:ru'], ['get', 'name']], 'symbol-placement': 'line', 'text-size': 11.5 }, paint: { 'text-color': '#fff', 'text-halo-color': '#000', 'text-halo-width': 1.6 } },
+              { id: 'hyb-nums', type: 'symbol', source: 'om', 'source-layer': 'housenumber', minzoom: 15, layout: { 'text-field': ['get', 'housenumber'], 'text-size': 10.5 }, paint: { 'text-color': '#fef08a', 'text-halo-color': '#000', 'text-halo-width': 1.4 } }
+            ]
+          };
+        }
+        return mode === 'night' ? 'https://tiles.openfreemap.org/styles/dark' : 'https://tiles.openfreemap.org/styles/liberty';
+      }
+
+      function initMap() {
+        if (map) { setTimeout(function () { map.resize(); }, 60); return; }
+        loadMapLibre().then(function (ml) {
+          if (map) return;
+          var u = currentUser();
+          mapStyleMode = (u && (u.theme === 'dark' || u.theme === 'sunset')) ? 'night' : 'scheme';
+          syncModeChipsUI();
+          map = new ml.Map({
+            container: 'map', style: getStyleSpec(mapStyleMode),
+            center: [u ? (u.lng || STV_CENTER[1]) : STV_CENTER[1], u ? (u.lat || STV_CENTER[0]) : STV_CENTER[0]],
+            zoom: 15, touchZoomRotate: true, touchPitch: true, dragRotate: true, attributionControl: false
+          });
+          map.on('rotate', function () { $('compass-arrow-svg').style.transform = 'rotate(' + (-map.getBearing()) + 'deg)'; });
+          map.on('click', function (ev) {
+            if (ev.originalEvent && ev.originalEvent.target && (ev.originalEvent.target.closest('.ml-user-wrap') || ev.originalEvent.target.closest('.saved-pin-marker'))) return;
+            $('map-mode-pop').classList.add('hidden');
+            openPointInspector(ev.lngLat.lat, ev.lngLat.lng);
+          });
+          map.on('style.load', function () {
+            mapLoaded = true;
+            $('map-loading-overlay').classList.add('hidden');
+            setupMapLayers();
+            applyModeOverlays();
+            updateCometLayer();
+            if (activeRouteInfo) drawRoute(activeRouteInfo);
+            renderMapMarkers();
+            renderSavedPins();
+          });
+        });
+      }
+
+      function setupMapLayers() {
+        if (!map || !mapLoaded) return;
+        var st = map.getStyle(), vecSrc = null;
+        if (st && st.sources) Object.keys(st.sources).forEach(function (k) { if (!vecSrc && st.sources[k].type === 'vector') vecSrc = k; });
+        var beforeLbl = (st && st.layers || []).find(function (l) { return l.type === 'symbol'; });
+        var bId = beforeLbl ? beforeLbl.id : undefined;
+        var isDark = mapStyleMode === 'night' || mapStyleMode === 'hybrid' || mapStyleMode === 'satellite';
+
+        if (vecSrc && (mapStyleMode === 'scheme' || mapStyleMode === 'night')) {
+          try {
+            (st.layers || []).forEach(function (l) {
+              if (l.type === 'symbol' && l['source-layer'] === 'transportation_name') {
+                map.setLayoutProperty(l.id, 'text-field', ['coalesce', ['get', 'name:ru'], ['get', 'name']]);
+              }
+            });
+            if (!map.getLayer('stv-nums')) {
+              map.addLayer({
+                id: 'stv-nums', type: 'symbol', source: vecSrc, 'source-layer': 'housenumber', minzoom: 14.5,
+                layout: { 'text-field': ['get', 'housenumber'], 'text-size': 11 },
+                paint: { 'text-color': isDark ? '#e2e8f0' : '#334155', 'text-halo-color': isDark ? '#0f172a' : '#fff', 'text-halo-width': 1.5 }
+              });
+            }
+            if (!map.getLayer('stv-3d')) {
+              map.addLayer({
+                id: 'stv-3d', type: 'fill-extrusion', source: vecSrc, 'source-layer': 'building', minzoom: 14.5,
+                paint: { 'fill-extrusion-color': isDark ? '#1e293b' : '#d5dde8', 'fill-extrusion-height': ['coalesce', ['get', 'render_height'], 10], 'fill-extrusion-opacity': 0.68 }
+              }, bId);
+            }
+            map.addLayer({ id: 'mode-foot', type: 'line', source: vecSrc, 'source-layer': 'transportation', filter: ['in', ['get', 'class'], ['literal', ['path', 'footway', 'pedestrian', 'steps', 'track']]], layout: { visibility: 'none' }, paint: { 'line-color': '#94a3b8', 'line-width': 3.2 } }, bId);
+            map.addLayer({ id: 'mode-car-base', type: 'line', source: vecSrc, 'source-layer': 'transportation', filter: ['in', ['get', 'class'], ['literal', ['motorway', 'trunk', 'primary', 'secondary', 'tertiary']]], layout: { visibility: 'none' }, paint: { 'line-color': '#22c55e', 'line-width': 3.5, 'line-opacity': 0.72 } }, bId);
+            map.addLayer({ id: 'mode-bike-base', type: 'line', source: vecSrc, 'source-layer': 'transportation', filter: ['in', ['get', 'class'], ['literal', ['primary', 'secondary', 'tertiary', 'cycleway', 'path']]], layout: { visibility: 'none' }, paint: { 'line-color': '#22c55e', 'line-width': 3.2, 'line-opacity': 0.72 } }, bId);
+            map.addLayer({ id: 'mode-scooter-all', type: 'line', source: vecSrc, 'source-layer': 'transportation', filter: ['in', ['get', 'class'], ['literal', ['primary', 'secondary', 'tertiary', 'minor', 'path', 'footway', 'pedestrian']]], layout: { visibility: 'none' }, paint: { 'line-color': '#22c55e', 'line-width': 3.2, 'line-opacity': 0.75 } }, bId);
+          } catch (e) {}
+        }
+
+        var cFeats = CORRIDORS.map(function (c) {
+          return { type: 'Feature', properties: { tr: c.tr === 2 ? '#ef4444' : (c.tr === 1 ? '#f59e0b' : '#22c55e'), sl: c.sl === 2 ? '#ef4444' : (c.sl === 1 ? '#f59e0b' : '#22c55e') }, geometry: { type: 'LineString', coordinates: c.coords } };
+        });
+        map.addSource('stv-cor', { type: 'geojson', data: { type: 'FeatureCollection', features: cFeats } });
+        map.addLayer({ id: 'mode-car-tr', type: 'line', source: 'stv-cor', layout: { visibility: 'none', 'line-cap': 'round' }, paint: { 'line-color': ['get', 'tr'], 'line-width': 5.5 } }, bId);
+        map.addLayer({ id: 'mode-bike-sl', type: 'line', source: 'stv-cor', layout: { visibility: 'none', 'line-cap': 'round' }, paint: { 'line-color': ['get', 'sl'], 'line-width': 5.5 } }, bId);
+
+        map.addSource('active-route', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
+        map.addLayer({ id: 'active-route-line', type: 'line', source: 'active-route', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': ['get', 'color'], 'line-width': 6 } }, bId);
+
+        map.addSource('comet-trails', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
+        map.addLayer({ id: 'comet-glow', type: 'line', source: 'comet-trails', layout: { 'line-cap': 'round' }, paint: { 'line-color': ['get', 'color'], 'line-width': ['get', 'gw'], 'line-opacity': ['get', 'go'], 'line-blur': 4 } }, bId);
+        map.addLayer({ id: 'comet-core', type: 'line', source: 'comet-trails', layout: { 'line-cap': 'round' }, paint: { 'line-color': ['get', 'color'], 'line-width': ['get', 'w'], 'line-opacity': ['get', 'op'] } }, bId);
+      }
+
+      function syncModeChipsUI() {
+        var icons = { foot: '🚶', car: '🚗', bike: '🚲', scooter: '🛴' };
+        $('map-person-btn').textContent = icons[transportMode] || '🚶';
+        document.querySelectorAll('[data-tmode]').forEach(function (b) { b.classList.toggle('active', b.dataset.tmode === transportMode); });
+        document.querySelectorAll('[data-mstyle]').forEach(function (b) { b.classList.toggle('active', b.dataset.mstyle === mapStyleMode); });
+      }
+
+      function applyModeOverlays() {
+        syncModeChipsUI();
+        if (!map || !mapLoaded) return;
+        var vis = function (id, on) { if (map.getLayer(id)) map.setLayoutProperty(id, 'visibility', on ? 'visible' : 'none'); };
+        vis('mode-foot', transportMode === 'foot');
+        vis('mode-car-base', transportMode === 'car'); vis('mode-car-tr', transportMode === 'car');
+        vis('mode-bike-base', transportMode === 'bike'); vis('mode-bike-sl', transportMode === 'bike');
+        vis('mode-scooter-all', transportMode === 'scooter');
+      }
+
+      $('map-person-btn').onclick = function () { $('map-mode-pop').classList.toggle('hidden'); };
+      document.querySelectorAll('[data-tmode]').forEach(function (b) {
+        b.onclick = function () {
+          transportMode = b.dataset.tmode; $('map-mode-pop').classList.add('hidden');
+          applyModeOverlays();
+          if (activeRouteInfo) buildSmartRoute(activeRouteInfo.toObj);
+        };
+      });
+      document.querySelectorAll('[data-mstyle]').forEach(function (b) {
+        b.onclick = function () {
+          mapStyleMode = b.dataset.mstyle; $('map-mode-pop').classList.add('hidden');
+          syncModeChipsUI();
+          if (map) { mapLoaded = false; map.setStyle(getStyleSpec(mapStyleMode)); }
+        };
+      });
+      $('zoom-in-btn').onclick = function () { if (map) map.zoomIn(); };
+      $('zoom-out-btn').onclick = function () { if (map) map.zoomOut(); };
+      $('compass-reset-btn').onclick = function () { if (map) map.easeTo({ bearing: 0, pitch: 0, duration: 380 }); };
+
+      // Point Inspector + Reverse Geocoding + Shared Pins + Suggest to Friend
+      async function openPointInspector(lat, lng, existingTitle) {
+        if (!map || !window.maplibregl) return;
+        if (tempPointMarker) tempPointMarker.remove();
+        tempPointMarker = new maplibregl.Marker({ color: '#ef4444' }).setLngLat([lng, lat]).addTo(map);
+        var u = currentUser();
+        var dist = u ? fmtDist(haversine(u.lat, u.lng, lat, lng)) : '';
+        var sheet = $('map-sheet');
+        sheet.classList.remove('hidden');
+        var placeTitle = existingTitle || 'Точка на карте';
+
+        sheet.innerHTML =
+          '<div class="sheet-header"><div><div style="font-size:16.5px;font-weight:800;">📍 ' + esc(placeTitle) + '</div>' +
+          '<div style="font-size:12px;color:var(--text-secondary);">' + lat.toFixed(5) + ', ' + lng.toFixed(5) + (dist ? ' • ' + dist : '') + '</div>' +
+          '<div id="pt-rev-addr" style="font-size:12.5px;color:var(--accent);font-weight:700;margin-top:4px;">Определяем место...</div></div>' +
+          '<button type="button" class="sheet-close" id="pt-close">✕</button></div>' +
+          '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px;">' +
+            '<button type="button" class="btn btn-primary btn-sm" id="pt-go">🧭 Сюда</button>' +
+            '<button type="button" class="btn btn-soft btn-sm" id="pt-fav">⭐ Добавить метку</button>' +
+          '</div>' +
+          '<button type="button" class="btn btn-secondary btn-sm" style="width:100%;" id="pt-share">📤 Предложить сюда (в чат другу)</button>';
+
+        $('pt-close').onclick = function () { sheet.classList.add('hidden'); if (tempPointMarker) { tempPointMarker.remove(); tempPointMarker = null; } };
+        var addrStr = lat.toFixed(4) + ', ' + lng.toFixed(4);
+        try {
+          var r = await fetch('https://nominatim.openstreetmap.org/reverse?format=jsonv2&accept-language=ru&lat=' + lat + '&lon=' + lng);
+          if (r.ok) {
+            var j = await r.json();
+            var a = j.address || {};
+            var txt = [j.name || a.amenity || a.shop || '', a.road || a.pedestrian || '', a.house_number || '', a.suburb || a.city_district || ''].filter(Boolean).join(', ');
+            if (txt) { addrStr = txt; if ($('pt-rev-addr')) $('pt-rev-addr').textContent = txt; }
+            else if ($('pt-rev-addr')) $('pt-rev-addr').textContent = j.display_name ? j.display_name.split(',').slice(0,3).join(', ') : 'Улица не указана';
+          }
+        } catch (e) { if ($('pt-rev-addr')) $('pt-rev-addr').textContent = 'Ставрополь'; }
+
+        $('pt-go').onclick = function () { sheet.classList.add('hidden'); buildSmartRoute({ name: placeTitle, addr: addrStr, lat: lat, lng: lng }); };
+        $('pt-fav').onclick = function () {
+          openGenericModal('⭐ Название метки (увидят друзья)', '<input class="input" id="new-pin-name" placeholder="Например: Наша точка" value="' + esc(existingTitle || '') + '" /><button type="button" class="btn btn-primary" style="margin-top:10px;" id="save-pin-confirm">Сохранить метку</button>', function () {
+            $('save-pin-confirm').onclick = function () {
+              var nm = $('new-pin-name').value.trim(); if (!nm) return;
+              var cur = currentUser(); if (!cur) return;
+              if (!cur.savedPins) cur.savedPins = [];
+              cur.savedPins.push({ id: 'p_' + Date.now(), name: nm, addr: addrStr, lat: lat, lng: lng, owner: cur.displayName || cur.login });
+              saveDb(); closeGenericModal(); sheet.classList.add('hidden'); renderSavedPins(); showToast('Метка добавлена для вас и друзей!');
+            };
+          });
+        };
+        $('pt-share').onclick = function () {
+          var cur = currentUser();
+          var frs = (cur.friends || []).map(function (l) { return db.users[l]; }).filter(Boolean);
+          if (!frs.length) return showToast('Сначала добавьте друзей');
+          var html = frs.map(function (f) {
+            return '<div class="friend-card" style="cursor:pointer;" data-send-pin="' + esc(f.login) + '"><div class="friend-avatar">' + buildAvatarImg(f) + '</div><div style="font-weight:700;">' + esc(cur.friendAliases[f.login] || f.displayName || f.login) + '</div></div>';
+          }).join('');
+          openGenericModal('📤 Предложить точку другу', html, function (m) {
+            m.querySelectorAll('[data-send-pin]').forEach(function (el) {
+              el.onclick = function () {
+                closeGenericModal(); sheet.classList.add('hidden');
+                openChatWith(el.dataset.sendPin);
+                sendMessage('location', placeTitle + ' (' + addrStr + ')', JSON.stringify({ lat: lat, lng: lng, name: placeTitle, addr: addrStr }));
+              };
+            });
+          });
+        };
+      }
+
+      function renderSavedPins() {
+        savedPinMarkers.forEach(function (m) { m.remove(); });
+        savedPinMarkers = [];
+        if (!map || !window.maplibregl) return;
+        var u = currentUser(); if (!u) return;
+        var pins = [];
+        (u.savedPins || []).forEach(function (p) { pins.push(Object.assign({ isMine: true }, p)); });
+        (u.friends || []).forEach(function (fl) {
+          var f = db.users[fl];
+          if (f && (f.friends || []).indexOf(u.login) !== -1) (f.savedPins || []).forEach(function (p) { pins.push(Object.assign({ isMine: false }, p)); });
+        });
+        pins.forEach(function (p) {
+          var el = document.createElement('div');
+          el.className = 'saved-pin-marker';
+          el.innerHTML = '<div class="saved-pin-bubble">⭐ ' + esc(p.name) + '</div><div class="saved-pin-dot"></div>';
+          el.onclick = function (ev) {
+            ev.stopPropagation();
+            var sheet = $('map-sheet'); sheet.classList.remove('hidden');
+            sheet.innerHTML =
+              '<div class="sheet-header"><div><div style="font-size:16.5px;font-weight:800;">⭐ ' + esc(p.name) + '</div>' +
+              '<div style="font-size:12px;color:var(--text-secondary);">От: ' + esc(p.owner || '') + ' • ' + esc(p.addr || '') + '</div></div>' +
+              '<button type="button" class="sheet-close" id="sp-close">✕</button></div>' +
+              '<div style="display:flex;gap:8px;"><button type="button" class="btn btn-primary btn-sm" id="sp-go">🧭 Сюда</button>' +
+              (p.isMine ? '<button type="button" class="btn btn-danger btn-sm" id="sp-del">Удалить</button>' : '') + '</div>';
+            $('sp-close').onclick = function () { sheet.classList.add('hidden'); };
+            $('sp-go').onclick = function () { sheet.classList.add('hidden'); buildSmartRoute(p); };
+            if ($('sp-del')) $('sp-del').onclick = function () {
+              u.savedPins = u.savedPins.filter(function (x) { return x.id !== p.id; });
+              saveDb(); sheet.classList.add('hidden'); renderSavedPins();
+            };
+          };
+          savedPinMarkers.push(new maplibregl.Marker({ element: el, anchor: 'bottom' }).setLngLat([p.lng, p.lat]).addTo(map));
+        });
+      }
+
+      // Comet & Markers
+      function speedToCol(k) { return k < 3 ? '#38bdf8' : (k < 7 ? '#3b82f6' : (k < 14 ? '#10b981' : (k < 26 ? '#facc15' : (k < 45 ? '#f97316' : '#ef4444')))); }
+      function pushTrail(login, lng, lat, spd) {
+        if (!userTrails[login]) userTrails[login] = [];
+        var a = userTrails[login], now = Date.now();
+        if (a.length && haversine(a[a.length-1].lat, a[a.length-1].lng, lat, lng) < 1.2 && (now - a[a.length-1].ts) < 2500) { a[a.length-1].spd = spd; a[a.length-1].ts = now; return; }
+        a.push({ lng: lng, lat: lat, spd: spd, ts: now }); if (a.length > 26) a.shift();
+      }
+      function updateCometLayer() {
+        if (!map || !mapLoaded || !map.getSource('comet-trails')) return;
+        var now = Date.now(), feats = [];
+        Object.keys(userTrails).forEach(function (l) {
+          var a = userTrails[l].filter(function (p) { return (now - p.ts) < 35000; }); userTrails[l] = a;
+          for (var i = 0; i < a.length - 1; i++) {
+            var frac = (i + 1) / (a.length - 1), fade = Math.max(0.06, 1 - (now - a[i+1].ts) / 35000);
+            feats.push({ type: 'Feature', properties: { color: speedToCol(Math.max(a[i].spd, a[i+1].spd)), w: 1.5 + frac * 7, op: Math.min(0.92, (0.12 + frac * 0.8) * fade), gw: 4 + frac * 13, go: Math.min(0.45, (0.05 + frac * 0.4) * fade) }, geometry: { type: 'LineString', coordinates: [[a[i].lng, a[i].lat], [a[i+1].lng, a[i+1].lat]] } });
+          }
+        });
+        map.getSource('comet-trails').setData({ type: 'FeatureCollection', features: feats });
+      }
+
+      var gpsWatchId = null, lastGps = null, gpsLocked = false;
+      function startGpsTracking(centerOnce) {
+        if (!navigator.geolocation) return;
+        if (gpsWatchId !== null) try { navigator.geolocation.clearWatch(gpsWatchId); } catch (e) {}
+        var centered = !centerOnce;
+        gpsWatchId = navigator.geolocation.watchPosition(function (pos) {
+          gpsLocked = pos.coords.accuracy <= 180;
+          if ($('spd4-bars')) $('spd4-bars').classList.toggle('ok', gpsLocked);
+          var u = currentUser(); if (!u) return;
+          var lat = pos.coords.latitude, lng = pos.coords.longitude, acc = pos.coords.accuracy || 20, now = Date.now();
+          var dist = haversine(u.lat || lat, u.lng || lng, lat, lng);
+          var dt = lastGps ? (now - lastGps.ts) / 1000 : 0;
+          var spd = (pos.coords.speed != null && Number.isFinite(pos.coords.speed) && pos.coords.speed >= 0) ? +(pos.coords.speed * 3.6).toFixed(1) : ((lastGps && dt > 0.4 && dist > 1.5) ? +Math.min(160, (dist / dt) * 3.6).toFixed(1) : 0);
+          if (spd < 0.8) { if (!u.stationarySince || (u.speedKmh || 0) >= 0.8) u.stationarySince = now; } else u.stationarySince = now;
+          if (dist >= 1.8 && dist <= 250 && acc <= 65 && spd <= 15) addStepsCount(Math.round(dist / (((u.height || 175) * 0.415) / 100)));
+          STV_PLACES.forEach(function (pl) { if (haversine(lat, lng, pl.lat, pl.lng) <= 160 && u.visitedPlaces.indexOf(pl.id) === -1) u.visitedPlaces.push(pl.id); });
+          if (spd4Running) { if (dist >= 1 && dist <= 500) spd4Data.distM += dist; if (spd > spd4Data.maxKmh) spd4Data.maxKmh = spd; }
+          lastGps = { lat: lat, lng: lng, ts: now }; u.lat = lat; u.lng = lng; u.speedKmh = spd; u.locUpdatedAt = now;
+          if (spd >= 0.7) pushTrail(u.login, lng, lat, spd);
+          updateCometLayer(); saveDb(); renderMapMarkers();
+          if (activeRouteInfo) renderRouteHud();
+          if (currentTab === 'speed') renderSpeedTab();
+          if (currentTab === 'steps') renderStepsTab();
+          if (!centered && map) { centered = true; map.easeTo({ center: [lng, lat], zoom: 16, duration: 600 }); }
+        }, function () { gpsLocked = false; }, { enableHighAccuracy: true, maximumAge: 0, timeout: 15000 });
+      }
+      $('my-gps-btn').onclick = function () {
+        var u = currentUser(); if (u && map) map.easeTo({ center: [u.lng || STV_CENTER[1], u.lat || STV_CENTER[0]], zoom: 16, duration: 500 });
+        startGpsTracking(true);
+      };
+
+      function buildAvatarImg(u) { return u.avatar ? '<img src="' + esc(u.avatar) + '" alt=""/>' : esc(initials(u.displayName || u.login)); }
+      function getBatHtml(u) {
+        if (u.battery == null) return '';
+        var c = u.battery > 45 ? '#10b981' : (u.battery > 20 ? '#f59e0b' : '#ef4444');
+        return '<span style="color:' + c + ';">' + (u.charging ? '⚡' : '🔋') + u.battery + '%</span>';
+      }
+
+      function renderMapMarkers() {
+        if (!map || !window.maplibregl) return;
+        var u = currentUser(); if (!u) return;
+        var myLng = u.lng != null ? u.lng : STV_CENTER[1], myLat = u.lat != null ? u.lat : STV_CENTER[0];
+        if (!myMarker) {
+          var el = document.createElement('div'); el.className = 'ml-user-wrap';
+          myMarker = new maplibregl.Marker({ element: el, anchor: 'center' }).setLngLat([myLng, myLat]).addTo(map);
+        }
+        myMarker.getElement().innerHTML =
+          ((u.speedKmh || 0) >= 0.8 ? '<div class="ml-top-pill">' + Math.round(u.speedKmh) + ' км/ч</div>' : '') +
+          '<div class="ml-avatar">' + buildAvatarImg(u) + '</div>' +
+          '<div class="ml-bottom-pill"><span>Вы</span>' + getBatHtml(u) + '</div>';
+        myMarker.setLngLat([myLng, myLat]);
+
+        var act = {};
+        (u.friends || []).forEach(function (fl) {
+          var f = db.users[fl];
+          if (!f || (f.friends || []).indexOf(u.login) === -1 || f.shareLocation === false) return;
+          act[fl] = true;
+          var isSt = (f.speedKmh || 0) < 0.8 || (Date.now() - (f.locUpdatedAt || 0)) > 20000;
+          var top = isSt ? fmtStand(Date.now() - (f.stationarySince || f.locUpdatedAt || Date.now())) : ('🚀 ' + Math.round(f.speedKmh) + ' км/ч');
+          if (!isSt) pushTrail(fl, f.lng, f.lat, f.speedKmh);
+          if (!friendMarkers[fl]) {
+            var fel = document.createElement('div'); fel.className = 'ml-user-wrap';
+            fel.onclick = function (ev) { ev.stopPropagation(); openFriendPopup(fl); };
+            friendMarkers[fl] = new maplibregl.Marker({ element: fel, anchor: 'center' }).setLngLat([f.lng, f.lat]).addTo(map);
+          }
+          var fn = (u.friendAliases && u.friendAliases[fl]) || f.displayName || f.login;
+          friendMarkers[fl].getElement().innerHTML =
+            '<div class="ml-top-pill">' + top + '</div>' +
+            '<div class="ml-avatar" style="border-color:#22c55e;">' + buildAvatarImg(f) + '</div>' +
+            '<div class="ml-bottom-pill"><span>' + esc(fn) + '</span>' + getBatHtml(f) + '</div>';
+          friendMarkers[fl].setLngLat([f.lng, f.lat]);
+        });
+        Object.keys(friendMarkers).forEach(function (k) { if (!act[k]) { friendMarkers[k].remove(); delete friendMarkers[k]; } });
+      }
+
+      function openFriendPopup(fl) {
+        var u = currentUser(), f = db.users[fl]; if (!u || !f) return;
+        var fn = (u.friendAliases && u.friendAliases[fl]) || f.displayName || f.login;
+        var s = $('map-sheet'); s.classList.remove('hidden');
+        s.innerHTML =
+          '<div style="display:flex;align-items:center;gap:12px;margin-bottom:12px;">' +
+            '<div class="friend-avatar" style="width:52px;height:52px;">' + buildAvatarImg(f) + '</div>' +
+            '<div style="flex:1;"><div style="font-size:17px;font-weight:800;">' + esc(fn) + '</div>' +
+            '<div style="font-size:12.5px;color:var(--text-secondary);">@' + esc(f.login) + ' • ' + fmtDist(haversine(u.lat, u.lng, f.lat, f.lng)) + ' ' + getBatHtml(f) + '</div></div>' +
+            '<button type="button" class="sheet-close" id="fp-x">✕</button></div>' +
+          '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">' +
+            '<button type="button" class="btn btn-primary btn-sm" id="fp-chat">💬 Написать</button>' +
+            '<button type="button" class="btn btn-soft btn-sm" id="fp-go">🧭 Маршрут</button></div>';
+        $('fp-x').onclick = function () { s.classList.add('hidden'); };
+        $('fp-chat').onclick = function () { s.classList.add('hidden'); openChatWith(fl); };
+        $('fp-go').onclick = function () { s.classList.add('hidden'); buildSmartRoute({ name: fn, addr: '@' + f.login, lat: f.lat, lng: f.lng }); };
+      }
+
+      // Routing
+      async function buildSmartRoute(toObj) {
+        var u = currentUser(); if (!u || !toObj) return;
+        if (!u.routeHistory) u.routeHistory = [];
+        u.routeHistory = u.routeHistory.filter(function (h) { return h.name !== toObj.name; });
+        u.routeHistory.unshift({ name: toObj.name, addr: toObj.addr || '', lat: toObj.lat, lng: toObj.lng, ts: Date.now() });
+        if (u.routeHistory.length > 20) u.routeHistory.length = 20;
+        saveDb(); showToast('Строим маршрут...');
+
+        var prof = transportMode === 'car' ? 'driving' : (transportMode === 'foot' ? 'foot' : 'bicycle');
+        var url = 'https://router.project-osrm.org/route/v1/' + prof + '/' + u.lng + ',' + u.lat + ';' + toObj.lng + ',' + toObj.lat + '?overview=full&geometries=geojson&steps=true' + (transportMode === 'scooter' ? '&alternatives=3' : '');
+        var coords = [[u.lng, u.lat], [toObj.lng, toObj.lat]], dist = haversine(u.lat, u.lng, toObj.lat, toObj.lng), note = '';
+        try {
+          var res = await fetch(url); var j = await res.json();
+          if (j.code === 'Ok' && j.routes && j.routes.length) {
+            var chosen = j.routes[0];
+            if (transportMode === 'scooter') {
+              var bad = ['мост', 'лестниц', 'ж/д', 'путепровод', 'bridge', 'steps', 'railway'], bestSc = Infinity;
+              j.routes.forEach(function (rc) {
+                var pen = 0;
+                ((rc.legs[0] && rc.legs[0].steps) || []).forEach(function (st) {
+                  var tx = (st.name || '').toLowerCase(); bad.forEach(function (w) { if (tx.indexOf(w) !== -1) pen += 300; });
+                });
+                if (pen + rc.distance * 0.05 < bestSc) { bestSc = pen + rc.distance * 0.05; chosen = rc; }
+              });
+              note = '🛴 Прямой без Ж/Д, мостов и лестниц';
+            }
+            coords = chosen.geometry.coordinates; dist = chosen.distance;
+          }
+        } catch (e) {}
+
+        var feats = [];
+        if (transportMode === 'bike') {
+          var stp = Math.max(1, Math.floor(coords.length / 40)), smp = [];
+          for (var i = 0; i < coords.length; i += stp) smp.push(coords[i]);
+          if (smp[smp.length - 1] !== coords[coords.length - 1]) smp.push(coords[coords.length - 1]);
+          var elev = null;
+          try {
+            var er = await fetch('https://api.open-meteo.com/v1/elevation?latitude=' + smp.map(function (c) { return c[1].toFixed(4); }).join(',') + '&longitude=' + smp.map(function (c) { return c[0].toFixed(4); }).join(','));
+            if (er.ok) { var ej = await er.json(); elev = ej.elevation; }
+          } catch (e) {}
+          var gain = 0;
+          for (var k = 0; k < smp.length - 1; k++) {
+            var col = '#22c55e';
+            if (elev && elev[k] != null && elev[k + 1] != null) {
+              var dh = elev[k + 1] - elev[k]; if (dh > 0) gain += dh;
+              var gr = Math.abs(dh) / Math.max(10, haversine(smp[k][1], smp[k][0], smp[k+1][1], smp[k+1][0])) * 100;
+              col = gr >= 6 ? '#ef4444' : (gr >= 2.8 ? '#f59e0b' : '#22c55e');
+            }
+            feats.push({ type: 'Feature', properties: { color: col }, geometry: { type: 'LineString', coordinates: [smp[k], smp[k+1]] } });
+          }
+          note = '🚲 Подъём +' + Math.round(gain) + ' м';
+        } else {
+          feats = [{ type: 'Feature', properties: { color: transportMode === 'foot' ? '#94a3b8' : (transportMode === 'scooter' ? '#22c55e' : '#3b82f6') }, geometry: { type: 'LineString', coordinates: coords } }];
+        }
+        activeRouteInfo = { toObj: toObj, coords: coords, totalM: dist, features: feats, note: note };
+        drawRoute(activeRouteInfo); renderRouteHud();
+      }
+      function drawRoute(info) {
+        if (!map || !mapLoaded || !map.getSource('active-route')) return;
+        map.getSource('active-route').setData({ type: 'FeatureCollection', features: info.features });
+        var lns = info.coords.map(function (c) { return c[0]; }), lts = info.coords.map(function (c) { return c[1]; });
+        map.fitBounds([[Math.min.apply(null, lns), Math.min.apply(null, lts)], [Math.max.apply(null, lns), Math.max.apply(null, lts)]], { padding: { top: 110, bottom: 220, left: 40, right: 60 }, duration: 600 });
+      }
+      function renderRouteHud() {
+        var h = $('route-hud'); if (!activeRouteInfo) { h.classList.add('hidden'); return; }
+        h.classList.remove('hidden');
+        var u = currentUser(), rem = u ? haversine(u.lat, u.lng, activeRouteInfo.toObj.lat, activeRouteInfo.toObj.lng) : activeRouteInfo.totalM;
+        var spd = transportMode === 'foot' ? 1.4 : (transportMode === 'bike' ? 4.4 : (transportMode === 'scooter' ? 5.2 : 9.5));
+        h.innerHTML =
+          '<div class="sheet-header"><div><div style="font-weight:800;">🧭 ' + esc(activeRouteInfo.toObj.name) + '</div>' +
+          (activeRouteInfo.note ? '<div style="font-size:11.5px;color:var(--accent);font-weight:700;">' + esc(activeRouteInfo.note) + '</div>' : '') +
+          '</div><button type="button" class="sheet-close" id="rh-x">✕</button></div>' +
+          '<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;text-align:center;">' +
+            '<div class="card" style="margin:0;padding:8px;"><b>' + fmtDist(activeRouteInfo.totalM) + '</b><div style="font-size:11px;color:var(--text-secondary);">Путь</div></div>' +
+            '<div class="card" style="margin:0;padding:8px;"><b>' + fmtDist(rem) + '</b><div style="font-size:11px;color:var(--text-secondary);">Осталось</div></div>' +
+            '<div class="card" style="margin:0;padding:8px;"><b style="color:var(--accent);">~' + Math.max(1, Math.round(rem / spd / 60)) + ' м</b><div style="font-size:11px;color:var(--text-secondary);">Время</div></div></div>';
+        $('rh-x').onclick = function () {
+          activeRouteInfo = null; if (tempPointMarker) { tempPointMarker.remove(); tempPointMarker = null; }
+          if (map && map.getSource('active-route')) map.getSource('active-route').setData({ type: 'FeatureCollection', features: [] });
+          h.classList.add('hidden');
+        };
+      }
+
+      // ==================== SPEEDOMETER (PHOTO 4) ====================
+      var spd4Running = false, spd4Data = { startTs: 0, elapsedSec: 0, distM: 0, maxKmh: 0 }, spd4Timer = null;
+      function initDial() {
+        var g = $('spd4-ticks'); if (!g || g.childNodes.length) return;
+        var ns = 'http://www.w3.org/2000/svg';
+        for (var v = 0; v <= 240; v += 5) {
+          var rad = (-135 + (v / 240) * 270 - 90) * Math.PI / 180, maj = v % 30 === 0, r1 = maj ? 85 : 91, r2 = 98;
+          var ln = document.createElementNS(ns, 'line');
+          ln.setAttribute('x1', (110 + r1 * Math.cos(rad)).toFixed(1)); ln.setAttribute('y1', (110 + r1 * Math.sin(rad)).toFixed(1));
+          ln.setAttribute('x2', (110 + r2 * Math.cos(rad)).toFixed(1)); ln.setAttribute('y2', (110 + r2 * Math.sin(rad)).toFixed(1));
+          ln.setAttribute('stroke', maj ? 'currentColor' : '#64748b'); ln.setAttribute('stroke-width', maj ? '2' : '1'); g.appendChild(ln);
+          if (maj) {
+            var tx = document.createElementNS(ns, 'text');
+            tx.setAttribute('x', (110 + 71 * Math.cos(rad)).toFixed(1)); tx.setAttribute('y', (110 + 71 * Math.sin(rad) + 4).toFixed(1));
+            tx.setAttribute('text-anchor', 'middle'); tx.setAttribute('font-size', '11'); tx.setAttribute('font-weight', '700'); tx.setAttribute('fill', 'currentColor');
+            tx.textContent = String(v); g.appendChild(tx);
+          }
+        }
+      }
+      function renderSpeedTab() {
+        initDial();
+        var d = new Date(); $('spd4-clock').textContent = String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+        var u = currentUser(), cur = u ? Math.round(u.speedKmh || 0) : 0;
+        if (spd4Running && spd4Data.startTs) spd4Data.elapsedSec = Math.floor((Date.now() - spd4Data.startTs) / 1000);
+        $('spd4-cur').textContent = String(cur);
+        $('spd4-needle').setAttribute('transform', 'rotate(' + (-135 + (Math.min(240, cur) / 240) * 270).toFixed(1) + ' 110 110)');
+        var h = Math.floor(spd4Data.elapsedSec / 3600), m = Math.floor((spd4Data.elapsedSec % 3600) / 60), s = spd4Data.elapsedSec % 60;
+        $('spd4-time').textContent = h > 0 ? (h + ' ч ' + String(m).padStart(2, '0') + ' м') : (m + ' м ' + String(s).padStart(2, '0') + ' с');
+        $('spd4-max').textContent = Math.round(spd4Data.maxKmh) + ' км/ч';
+        $('spd4-dist').textContent = (spd4Data.distM / 1000).toFixed(1) + ' км';
+        $('spd4-avg').textContent = (spd4Data.elapsedSec > 2 ? Math.round((spd4Data.distM / spd4Data.elapsedSec) * 3.6) : 0) + ' км/ч';
+        $('spd4-start-btn').classList.toggle('running', spd4Running);
+        $('spd4-start-btn').textContent = spd4Running ? '⏹ СТОП' : '▶ СТАРТ';
+        var tr = (u && u.speedTrips) || [];
+        $('spd4-trips-list').innerHTML = !tr.length ? '<div style="font-size:12.5px;color:var(--text-secondary);">Нет сохранённых поездок</div>' : tr.slice().reverse().map(function (t, ri) {
+          return '<div class="friend-card" style="justify-content:space-between;"><div><b>' + esc(t.date) + '</b> • ' + esc(t.distKm) + ' км (макс ' + esc(t.max) + ' км/ч)</div><button type="button" class="btn btn-danger btn-sm" data-dt="' + (tr.length - 1 - ri) + '">✕</button></div>';
+        }).join('');
+        $('spd4-trips-list').querySelectorAll('[data-dt]').forEach(function (b) { b.onclick = function () { u.speedTrips.splice(Number(b.dataset.dt), 1); saveDb(); renderSpeedTab(); }; });
+      }
+      $('spd4-start-btn').onclick = function () {
+        var u = currentUser();
+        if (!spd4Running) {
+          spd4Running = true; spd4Data = { startTs: Date.now(), elapsedSec: 0, distM: 0, maxKmh: 0 };
+          clearInterval(spd4Timer); spd4Timer = setInterval(function () { if (currentTab === 'speed') renderSpeedTab(); }, 1000);
+        } else {
+          spd4Running = false; clearInterval(spd4Timer);
+          if (u && (spd4Data.distM >= 20 || spd4Data.elapsedSec >= 10)) {
+            if (!u.speedTrips) u.speedTrips = [];
+            var d = new Date();
+            u.speedTrips.push({ date: String(d.getDate()).padStart(2,'0')+'.'+String(d.getMonth()+1).padStart(2,'0')+' '+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0'), distKm: (spd4Data.distM/1000).toFixed(1), max: Math.round(spd4Data.maxKmh) });
+            saveDb();
+          }
+        }
+        renderSpeedTab();
+      };
+      $('spd4-menu-btn').onclick = function () { spd4Running = false; clearInterval(spd4Timer); spd4Data = { startTs: 0, elapsedSec: 0, distM: 0, maxKmh: 0 }; renderSpeedTab(); };
+
+      // ==================== STEPS ====================
+      var pedActive = false, lastMag = 9.81, lastStepTs = 0, selWeekKey = todayKey(), stepsSub = 'me';
+      function addStepsCount(n) {
+        var u = currentUser(); if (!u || n <= 0) return;
+        if (!u.stepsByDate) u.stepsByDate = {};
+        var k = todayKey(); if (!u.stepsByDate[k]) u.stepsByDate[k] = { steps: 0 };
+        u.stepsByDate[k].steps += n;
+      }
+      function onMotion(ev) {
+        if (!pedActive) return; var a = ev.accelerationIncludingGravity || ev.acceleration; if (!a) return;
+        var m = Math.sqrt((a.x||0)*(a.x||0)+(a.y||0)*(a.y||0)+(a.z||0)*(a.z||0)), df = Math.abs(m - lastMag);
+        lastMag = lastMag * 0.8 + m * 0.2;
+        if (df > 2.25 && Date.now() - lastStepTs > 340) { lastStepTs = Date.now(); addStepsCount(1); saveDb(); if (currentTab === 'steps') renderStepsTab(); }
+      }
+      function startPedometerIfGranted() {
+        var u = currentUser();
+        if (u && u.pedometerGranted && !pedActive && 'DeviceMotionEvent' in window && typeof DeviceMotionEvent.requestPermission !== 'function') {
+          pedActive = true; window.addEventListener('devicemotion', onMotion);
+        }
+      }
+      $('grant-pedometer-btn').onclick = async function () {
+        var u = currentUser(); if (!u) return;
+        if (typeof DeviceMotionEvent !== 'undefined' && typeof DeviceMotionEvent.requestPermission === 'function') {
+          try { u.pedometerGranted = (await DeviceMotionEvent.requestPermission()) === 'granted'; } catch (e) { u.pedometerGranted = false; }
+        } else u.pedometerGranted = true;
+        u.pedometerAsked = true; saveDb(); $('pedometer-perm-screen').classList.add('hidden');
+        if (u.pedometerGranted) { pedActive = true; window.addEventListener('devicemotion', onMotion); }
+      };
+      $('skip-pedometer-btn').onclick = function () { var u = currentUser(); if (u) { u.pedometerAsked = true; saveDb(); } $('pedometer-perm-screen').classList.add('hidden'); };
+
+      function buildWheel(id, vals, cur, suf, cb) {
+        var vp = $(id); if (!vp) return;
+        if (vp.dataset.ok) { vp.querySelectorAll('.wheel-item').forEach(function (x) { x.classList.toggle('active', Number(x.dataset.v) === cur); }); return; }
+        vp.dataset.ok = '1';
+        vp.innerHTML = '<div class="wheel-spacer"></div>' + vals.map(function (v) { return '<div class="wheel-item ' + (v === cur ? 'active' : '') + '" data-v="' + v + '">' + fmtNum(v) + (suf ? ' ' + suf : '') + '</div>'; }).join('') + '<div class="wheel-spacer"></div>';
+        vp.scrollTop = Math.max(0, vals.indexOf(cur)) * 40;
+        var tm = null;
+        vp.addEventListener('scroll', function () {
+          clearTimeout(tm); tm = setTimeout(function () {
+            var p = vals[Math.max(0, Math.min(vals.length - 1, Math.round(vp.scrollTop / 40)))];
+            vp.querySelectorAll('.wheel-item').forEach(function (x) { x.classList.toggle('active', Number(x.dataset.v) === p); });
+            cb(p);
+          }, 90);
+        });
+      }
+      $('steps-subtab-me').onclick = function () { stepsSub = 'me'; renderStepsTab(); };
+      $('steps-subtab-friends').onclick = function () { stepsSub = 'friends'; renderStepsTab(); };
+
+      function renderStepsTab() {
+        var u = currentUser(); if (!u) return;
+        $('steps-subtab-me').classList.toggle('active', stepsSub === 'me');
+        $('steps-subtab-friends').classList.toggle('active', stepsSub === 'friends');
+        $('steps-view-me').classList.toggle('hidden', stepsSub !== 'me');
+        $('steps-view-friends').classList.toggle('hidden', stepsSub !== 'friends');
+
+        var goal = u.stepGoal || 5000, tk = todayKey(), st = ((u.stepsByDate && u.stepsByDate[tk]) || {}).steps || 0;
+        var slen = ((u.height || 175) * 0.415) / 100, kcf = 0.04 * ((u.weight || 70) / 70);
+        $('steps-ring-fg').style.strokeDashoffset = (452.39 * (1 - Math.min(1, st / goal))).toFixed(1);
+        $('my-steps-count').textContent = fmtNum(st);
+        $('my-steps-goal-txt').textContent = 'из ' + fmtNum(goal);
+        $('my-steps-pct').textContent = Math.min(100, Math.round((st / goal) * 100)) + '%';
+        $('my-steps-km').textContent = ((st * slen) / 1000).toFixed(2) + ' км';
+        $('my-steps-kcal').textContent = Math.round(st * kcf) + ' ккал';
+        $('my-steps-speed').textContent = Math.round(u.speedKmh || 0) + ' км/ч';
+
+        var now = new Date(), dow = now.getDay(), mon = dow === 0 ? -6 : (1 - dow), nms = ['Пн','Вт','Ср','Чт','Пт','Сб','Вс'], wDays = [], wTot = 0;
+        for (var i = 0; i < 7; i++) { var d = new Date(now); d.setDate(now.getDate() + mon + i); wDays.push({ l: nms[i], k: dateKey(d), dl: String(d.getDate()).padStart(2,'0')+'.'+String(d.getMonth()+1).padStart(2,'0') }); }
+        $('week-rings-grid').innerHTML = wDays.map(function (wd) {
+          var ds = ((u.stepsByDate && u.stepsByDate[wd.k]) || {}).steps || 0; wTot += ds;
+          var p = (ds / goal) * 100, c = p >= 100 ? '#10b981' : (p >= 50 ? '#f59e0b' : (p > 0 ? '#ef4444' : '#64748b'));
+          return '<button type="button" class="day-ring-btn ' + (selWeekKey === wd.k ? 'selected' : '') + '" data-wk="' + wd.k + '">' +
+            '<div class="day-ring-box"><svg width="38" height="38" viewBox="0 0 38 38"><circle cx="19" cy="19" r="15" fill="none" stroke="var(--bg-elevated)" stroke-width="3.5"/>' +
+            '<circle cx="19" cy="19" r="15" fill="none" stroke="' + c + '" stroke-width="3.5" stroke-linecap="round" stroke-dasharray="94.25" stroke-dashoffset="' + (94.25 * (1 - Math.min(1, ds / goal))).toFixed(1) + '"/></svg>' +
+            '<span style="font-size:13px;color:' + c + ';z-index:1;">★</span></div><span style="font-size:11px;font-weight:700;">' + wd.l + '</span></button>';
+        }).join('');
+        $('week-rings-grid').querySelectorAll('[data-wk]').forEach(function (b) { b.onclick = function () { selWeekKey = b.dataset.wk; renderStepsTab(); }; });
+
+        var allSt = 0; Object.keys(u.stepsByDate || {}).forEach(function (k) { allSt += ((u.stepsByDate[k] || {}).steps || 0); });
+        var selD = wDays.find(function (x) { return x.k === selWeekKey; }) || wDays[0], ss = ((u.stepsByDate && u.stepsByDate[selWeekKey]) || {}).steps || 0;
+        $('week-stats-title').textContent = 'Статистика: ' + selD.l + ' (' + selD.dl + ')';
+        $('week-stats-body').innerHTML =
+          '<div style="font-size:13px;line-height:1.65;">' +
+            '<div>📍 <b>Выбранный день:</b> ' + fmtNum(ss) + ' шаг. • ' + ((ss*slen)/1000).toFixed(2) + ' км • ' + Math.round(ss*kcf) + ' ккал</div>' +
+            '<div>📅 <b>За неделю:</b> ' + fmtNum(wTot) + ' шаг. (' + ((wTot*slen)/1000).toFixed(1) + ' км)</div>' +
+            '<div>🏆 <b>Всего за всё время:</b> ' + fmtNum(allSt) + ' шаг. • ' + ((allSt*slen)/1000).toFixed(1) + ' км • ' + fmtNum(allSt*kcf) + ' ккал</div></div>';
+
+        var gA=[],aA=[],wA=[],hA=[];
+        for(var g=1000;g<=25000;g+=500)gA.push(g); for(var a=5;a<=100;a++)aA.push(a); for(var w=25;w<=120;w++)wA.push(w); for(var h=140;h<=200;h++)hA.push(h);
+        buildWheel('wheel-goal', gA, goal, '', function(v){ u.stepGoal=v; saveDb(); renderStepsTab(); });
+        buildWheel('wheel-age', aA, u.age||22, 'л.', function(v){ u.age=v; saveDb(); });
+        buildWheel('wheel-weight', wA, u.weight||70, 'кг', function(v){ u.weight=v; saveDb(); renderStepsTab(); });
+        buildWheel('wheel-height', hA, u.height||175, 'см', function(v){ u.height=v; saveDb(); renderStepsTab(); });
+
+        if (stepsSub === 'friends') {
+          var arr = [u].concat((u.friends || []).map(function (fl) { return db.users[fl]; }).filter(function (f) { return f && (f.friends || []).indexOf(u.login) !== -1; }));
+          arr.sort(function (x, y) { return (((y.stepsByDate||{})[tk]||{}).steps||0) - (((x.stepsByDate||{})[tk]||{}).steps||0); });
+          $('friends-steps-leaderboard').innerHTML = arr.map(function (p, i) {
+            return '<div class="friend-card"><b style="width:22px;">' + (i + 1) + '</b><div class="friend-avatar">' + buildAvatarImg(p) + '</div><div style="flex:1;"><b>' + esc(p.displayName || p.login) + '</b></div><b>' + fmtNum(((p.stepsByDate||{})[tk]||{}).steps||0) + '</b></div>';
+          }).join('');
+        }
+      }
+
+      // ==================== SEARCH ====================
+      var sMenu = null, onlineRes = [], sDeb = null;
+      function renderSearchBody() {
+        var u = currentUser(), q = ($('search-input').value || '').trim().toLowerCase();
+        $('search-clear-btn').classList.toggle('hidden', !q);
+        document.querySelectorAll('.search-menu-tile').forEach(function (t) { t.classList.toggle('active', t.dataset.smenu === sMenu); });
+        var b = $('search-body');
+        if (!q && !sMenu) {
+          var hist = (u && u.routeHistory) || [];
+          b.innerHTML = !hist.length ? '<div class="card" style="text-align:center;color:var(--text-secondary);">История маршрутов пуста</div>' :
+            '<div class="card" style="padding:6px 12px;">' + hist.map(function (h, i) {
+              return '<div style="display:flex;align-items:center;gap:10px;padding:10px 4px;border-bottom:1px solid var(--border);cursor:pointer;" data-hi="' + i + '"><span>↺</span><div style="flex:1;"><b>' + esc(h.name) + '</b><div style="font-size:12px;color:var(--text-secondary);">' + esc(h.addr || '') + '</div></div></div>';
+            }).join('') + '</div>';
+          b.querySelectorAll('[data-hi]').forEach(function (el) { el.onclick = function () { switchTab('map'); buildSmartRoute(hist[Number(el.dataset.hi)]); }; });
+          return;
+        }
+        var vis = (u && u.visitedPlaces) || [];
+        var list = STV_PLACES.filter(function (p) {
+          if (sMenu === 'go' && p.menu !== 'go') return false;
+          if (sMenu === 'beauty' && p.menu !== 'beauty') return false;
+          if (sMenu === 'unvisited' && vis.indexOf(p.id) !== -1) return false;
+          if (q && p.name.toLowerCase().indexOf(q) === -1 && p.addr.toLowerCase().indexOf(q) === -1) return false;
+          return true;
+        });
+        if (q) onlineRes.forEach(function (op) { if (!list.some(function (x) { return haversine(x.lat, x.lng, op.lat, op.lng) < 70; })) list.push(op); });
+        b.innerHTML = !list.length ? '<div class="card">Ничего не найдено</div>' : list.map(function (p, i) {
+          return '<div class="friend-card" style="justify-content:space-between;"><div style="min-width:0;"><b>' + esc(p.icon || '📍') + ' ' + esc(p.name) + '</b><div style="font-size:12px;color:var(--text-secondary);">' + esc(p.addr || '') + '</div></div><button type="button" class="btn btn-primary btn-sm" style="width:auto;" data-go="' + i + '">Сюда</button></div>';
+        }).join('');
+        b.querySelectorAll('[data-go]').forEach(function (el) { el.onclick = function () { switchTab('map'); buildSmartRoute(list[Number(el.dataset.go)]); }; });
+      }
+      document.querySelectorAll('.search-menu-tile').forEach(function (t) { t.onclick = function () { sMenu = sMenu === t.dataset.smenu ? null : t.dataset.smenu; renderSearchBody(); }; });
+      $('search-input').oninput = function (e) {
+        var q = e.target.value.trim(); renderSearchBody(); clearTimeout(sDeb);
+        if (q.length < 3) { onlineRes = []; return; }
+        sDeb = setTimeout(async function () {
+          try {
+            var r = await fetch('https://nominatim.openstreetmap.org/search?format=jsonv2&accept-language=ru&limit=8&bounded=1&viewbox=41.80,45.12,42.10,44.95&q=' + encodeURIComponent(q + ' Ставрополь'));
+            if (r.ok) { onlineRes = (await r.json()).map(function (it) { return { name: it.name || it.display_name.split(',')[0], addr: it.display_name.split(',').slice(0,3).join(', '), icon: '📍', lat: +it.lat, lng: +it.lon }; }); renderSearchBody(); }
+          } catch (e) {}
+        }, 450);
+      };
+      $('search-clear-btn').onclick = function () { $('search-input').value = ''; onlineRes = []; renderSearchBody(); };
+      $('search-cancel-btn').onclick = function () { sMenu = null; $('search-input').value = ''; switchTab('map'); };
+      $('map-search-trigger').onclick = function () { switchTab('search'); setTimeout(function () { $('search-input').focus(); }, 80); };
+
+      // ==================== TELEGRAM PROFILE, MUSIC PLAYER, EDIT, SETTINGS ====================
+      var profileAudio = new Audio(), musicPlaying = false, musicTargetLogin = null;
+      profileAudio.ontimeupdate = function () {
+        var rng = $('mp-range'), tm = $('mp-time');
+        if (rng && profileAudio.duration) rng.value = Math.round((profileAudio.currentTime / profileAudio.duration) * 100);
+        if (tm) tm.textContent = fmtClock(profileAudio.currentTime) + ' / ' + fmtClock(profileAudio.duration || 0);
+      };
+      profileAudio.onended = function () { musicPlaying = false; renderMusicBar(); };
+      function fmtClock(sec) { var s = Math.floor(sec || 0); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); }
+
+      async function renderMusicBar() {
+        var bar = $('music-player-bar');
+        var u = currentUser(); if (!u || !musicTargetLogin || !u.musicName) { bar.classList.add('hidden'); return; }
+        bar.classList.remove('hidden');
+        var cov = await idbGet('cover_' + u.login);
+        bar.innerHTML =
+          '<div style="display:flex;align-items:center;gap:10px;">' +
+            '<div class="tg-music-cover">' + (cov ? '<img src="' + esc(cov) + '"/>' : '🎵') + '</div>' +
+            '<div style="flex:1;min-width:0;">' +
+              '<div style="font-weight:800;font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">' + esc(u.musicName) + '</div>' +
+              '<div style="display:flex;align-items:center;gap:8px;margin-top:4px;">' +
+                '<input type="range" id="mp-range" min="0" max="100" value="0" style="flex:1;accent-color:var(--accent);"/>' +
+                '<span id="mp-time" style="font-size:11px;color:var(--text-secondary);">0:00</span></div></div>' +
+            '<button type="button" id="mp-play" style="background:var(--accent);color:#fff;border:none;width:36px;height:36px;border-radius:50%;font-size:15px;cursor:pointer;">' + (musicPlaying ? '⏸' : '▶') + '</button>' +
+            '<button type="button" id="mp-dots" style="background:none;border:none;color:var(--text-primary);font-size:20px;cursor:pointer;">⋮</button></div>';
+        $('mp-range').oninput = function (e) { if (profileAudio.duration) profileAudio.currentTime = (e.target.value / 100) * profileAudio.duration; };
+        $('mp-play').onclick = function () {
+          if (musicPlaying) { profileAudio.pause(); musicPlaying = false; } else { profileAudio.play().catch(function(){}); musicPlaying = true; }
+          renderMusicBar();
+        };
+        $('mp-dots').onclick = function () {
+          openGenericModal('Музыка профиля',
+            '<button type="button" class="btn btn-secondary" style="width:100%;margin-bottom:8px;" id="mp-pick-cov">🖼️ Выбрать обложку</button>' +
+            '<button type="button" class="btn btn-danger" style="width:100%;" id="mp-del-mus">🗑️ Удалить музыку из профиля</button>',
+            function () {
+              $('mp-pick-cov').onclick = function () { closeGenericModal(); $('cover-file-input').click(); };
+              $('mp-del-mus').onclick = async function () {
+                closeGenericModal(); profileAudio.pause(); musicPlaying = false; musicTargetLogin = null;
+                u.musicName = ''; await idbDel('music_' + u.login); await idbDel('cover_' + u.login);
+                saveDb(); renderMusicBar(); renderProfileScreen();
+              };
+            });
+        };
+      }
+
+      async function renderProfileHtml(containerId, targetUser, isSelf) {
+        var u = currentUser(); if (!targetUser) return;
+        var fullName = isSelf
+          ? ((targetUser.displayName || '') + (targetUser.lastName ? ' ' + targetUser.lastName : ''))
+          : ((u.friendAliases && u.friendAliases[targetUser.login]) || targetUser.displayName || targetUser.login);
+        var cov = isSelf ? await idbGet('cover_' + targetUser.login) : null;
+        var showMusicBlock = isSelf || !!targetUser.musicName;
+        var btnsHtml = isSelf
+          ? '<div class="tg-actions-row" style="grid-template-columns:repeat(3,1fr);">' +
+              '<button type="button" class="tg-act-btn glass" id="tp-photo"><span>📷</span><span>Выбрать фото</span></button>' +
+              '<button type="button" class="tg-act-btn glass" id="tp-edit"><span>✏️</span><span>Изменить</span></button>' +
+              '<button type="button" class="tg-act-btn glass" id="tp-sett"><span>⚙️</span><span>Настройки</span></button></div>'
+          : '<div class="tg-actions-row" style="grid-template-columns:1fr;">' +
+              '<button type="button" class="tg-act-btn glass" id="fp-edit-alias"><span>✏️</span><span>Изменить ник собеседнику</span></button></div>';
+
+        $(containerId).innerHTML =
+          '<div class="tg-hero">' +
+            (targetUser.avatar ? '<img class="tg-hero-img" src="' + esc(targetUser.avatar) + '"/>' : '') +
+            '<div class="tg-hero-grad"></div>' +
+            '<div class="tg-hero-top">' +
+              (isSelf ? '<span></span>' : '<button type="button" class="tg-icon-pill" id="fp-back">←</button>') +
+              (isSelf ? '<button type="button" class="tg-icon-pill" id="tp-dots">⋮</button>' : '<span></span>') +
+            '</div>' +
+            '<div class="tg-hero-info">' +
+              '<div class="tg-hero-nick" style="color:' + esc(targetUser.nickColor || '#fff') + ';">' + esc(fullName || targetUser.login) + '</div>' +
+              '<div class="tg-hero-sub">онлайн</div>' +
+            '</div></div>' +
+          '<div class="tg-prof-body">' +
+            btnsHtml +
+            (showMusicBlock ? '<div class="tg-music-card glass" id="tp-music-card"><div class="tg-music-cover">' + (cov ? '<img src="' + esc(cov) + '"/>' : '🎵') + '</div><div style="flex:1;min-width:0;"><div style="font-weight:700;font-size:14px;">' + esc(targetUser.musicName || 'Выберите свою музыку') + '</div><div style="font-size:12px;color:var(--text-secondary);">' + (targetUser.musicName ? 'Нажмите для воспроизведения' : 'Только вы видите это') + '</div></div></div>' : '') +
+            '<div class="tg-info-list">' +
+              '<div class="tg-info-row"><div class="tg-info-val">' + esc(targetUser.phone || 'Неизвестно') + '</div><div class="tg-info-lbl">Телефон</div></div>' +
+              (targetUser.bio ? '<div class="tg-info-row"><div class="tg-info-val">' + esc(targetUser.bio) + '</div><div class="tg-info-lbl">О себе</div></div>' : '') +
+              '<div class="tg-info-row"><div class="tg-info-val">@' + esc(targetUser.login) + '</div><div class="tg-info-lbl">Имя пользователя</div></div>' +
+            '</div></div>';
+
+        if (isSelf) {
+          $('tp-photo').onclick = function () { $('avatar-file-input').click(); };
+          $('tp-edit').onclick = openEditProfileScreen;
+          $('tp-sett').onclick = openSettingsScreen;
+          $('tp-dots').onclick = function () {
+            openGenericModal('Профиль',
+              '<button type="button" class="btn btn-secondary" style="width:100%;margin-bottom:8px;" id="td-save-av">💾 Сохранить в галерею</button>' +
+              '<button type="button" class="btn btn-secondary" style="width:100%;margin-bottom:8px;" id="td-nick-col">🎨 Изменить цвет ника</button>' +
+              '<button type="button" class="btn btn-secondary" style="width:100%;margin-bottom:8px;" id="td-add-mus">🎵 Добавить музыку</button>' +
+              '<button type="button" class="btn btn-danger" style="width:100%;" id="td-del-av">🗑️ Удалить аватарку</button>',
+              function () {
+                $('td-del-av').onclick = function () { targetUser.avatar = ''; saveDb(); closeGenericModal(); renderProfileScreen(); renderMapMarkers(); };
+                $('td-add-mus').onclick = function () { closeGenericModal(); $('music-file-input').click(); };
+                $('td-save-av').onclick = async function () {
+                  closeGenericModal();
+                  if (!targetUser.avatar) return showToast('Нет аватарки');
+                  if (Native) { try { await Native.saveImageToGallery({ dataUrl: targetUser.avatar }); showToast('Сохранено в галерею!'); return; } catch (e) {} }
+                  var a = document.createElement('a'); a.href = targetUser.avatar; a.download = 'avatar.jpg'; a.click();
+                };
+                $('td-nick-col').onclick = function () {
+                  var cols = ['#ffffff','#22c55e','#3b82f6','#f97316','#ec4899','#eab308','#a855f7','#ef4444'];
+                  openGenericModal('Цвет ника', '<div style="display:flex;gap:10px;flex-wrap:wrap;justify-content:center;">' + cols.map(function (c) {
+                    return '<button type="button" data-nc="' + c + '" style="width:42px;height:42px;border-radius:50%;border:2px solid #fff;background:' + c + ';cursor:pointer;"></button>';
+                  }).join('') + '</div>', function (m) {
+                    m.querySelectorAll('[data-nc]').forEach(function (b) { b.onclick = function () { targetUser.nickColor = b.dataset.nc; saveDb(); closeGenericModal(); renderProfileScreen(); }; });
+                  });
+                };
+              });
+          };
+          if ($('tp-music-card')) {
+            $('tp-music-card').onclick = async function () {
+              if (!targetUser.musicName) { $('music-file-input').click(); return; }
+              var au = await idbGet('music_' + targetUser.login);
+              if (!au) { $('music-file-input').click(); return; }
+              if (musicTargetLogin !== targetUser.login) { profileAudio.src = au; musicTargetLogin = targetUser.login; }
+              profileAudio.play().catch(function(){}); musicPlaying = true; renderMusicBar();
+            };
+          }
+        } else {
+          $('fp-back').onclick = function () { $('friend-profile-screen').classList.add('hidden'); };
+          $('fp-edit-alias').onclick = function () {
+            openGenericModal('Ник собеседника (видите только вы)', '<input class="input" id="fa-inp" value="' + esc(fullName) + '" /><button type="button" class="btn btn-primary" style="margin-top:10px;" id="fa-ok">Сохранить</button>', function () {
+              $('fa-ok').onclick = function () {
+                if (!u.friendAliases) u.friendAliases = {};
+                u.friendAliases[targetUser.login] = $('fa-inp').value.trim();
+                saveDb(); closeGenericModal(); renderProfileHtml('friend-profile-screen', targetUser, false);
+                if (activeChatPeer === targetUser.login) renderChatRoom(); renderMapMarkers();
+              };
+            });
+          };
+        }
+      }
+
+      function renderProfileScreen() { var u = currentUser(); if (u) renderProfileHtml('profile-view-container', u, true); }
+
+      $('avatar-file-input').onchange = function (e) {
+        var f = e.target.files && e.target.files[0]; if (!f) return;
+        var r = new FileReader(); r.onload = function () {
+          var img = new Image(); img.onload = function () {
+            var c = document.createElement('canvas'); c.width = 400; c.height = 400;
+            var s = Math.min(img.width, img.height); c.getContext('2d').drawImage(img, (img.width-s)/2, (img.height-s)/2, s, s, 0, 0, 400, 400);
+            var u = currentUser(); if (!u) return;
+            u.avatar = c.toDataURL('image/jpeg', 0.82); saveDb(); renderProfileScreen(); renderMapMarkers();
+          }; img.src = r.result;
+        }; r.readAsDataURL(f); e.target.value = '';
+      };
+      $('music-file-input').onchange = function (e) {
+        var f = e.target.files && e.target.files[0]; if (!f) return;
+        var r = new FileReader(); r.onload = async function () {
+          var u = currentUser(); if (!u) return;
+          u.musicName = f.name; await idbSet('music_' + u.login, r.result); saveDb(); renderProfileScreen();
+          profileAudio.src = r.result; musicTargetLogin = u.login; profileAudio.play().catch(function(){}); musicPlaying = true; renderMusicBar();
+        }; r.readAsDataURL(f); e.target.value = '';
+      };
+      $('cover-file-input').onchange = function (e) {
+        var f = e.target.files && e.target.files[0]; if (!f) return;
+        var r = new FileReader(); r.onload = function () {
+          var img = new Image(); img.onload = async function () {
+            var c = document.createElement('canvas'); c.width = 240; c.height = 240;
+            var s = Math.min(img.width, img.height); c.getContext('2d').drawImage(img, (img.width-s)/2, (img.height-s)/2, s, s, 0, 0, 240, 240);
+            var u = currentUser(); if (!u) return;
+            await idbSet('cover_' + u.login, c.toDataURL('image/jpeg', 0.8)); renderMusicBar(); renderProfileScreen();
+          }; img.src = r.result;
+        }; r.readAsDataURL(f); e.target.value = '';
+      };
+
+      // Edit Profile (Photo 1) & UZ Screen (Photo 4) & Multi-Account
+      function openEditProfileScreen() {
+        var u = currentUser(), scr = $('profile-edit-screen'); if (!u) return;
+        scr.classList.remove('hidden');
+        var bioLen = (u.bio || '').length;
+        var accHtml = accountsState.list.map(function (al) {
+          var au = db.users[al] || { login: al, displayName: al };
+          return '<div class="friend-card" style="cursor:pointer;' + (al === activeLogin ? 'border-color:var(--accent);' : '') + '" data-sw-acc="' + esc(al) + '"><div class="friend-avatar">' + buildAvatarImg(au) + '</div><div style="flex:1;"><b>' + esc(au.displayName || al) + '</b><div style="font-size:12px;color:var(--text-secondary);">@' + esc(al) + '</div></div>' + (al === activeLogin ? '✓' : '') + '</div>';
+        }).join('');
+
+        scr.innerHTML =
+          '<div class="subscreen-hdr"><button type="button" id="ed-back" style="background:none;border:none;color:var(--text-primary);font-size:22px;cursor:pointer;">←</button><b style="font-size:17px;">Изменить</b><button type="button" id="ed-save" style="background:none;border:none;color:var(--accent);font-size:22px;font-weight:800;cursor:pointer;">✓</button></div>' +
+          '<div class="subscreen-body">' +
+            '<div class="card"><div class="card-title">Ваше имя</div>' +
+              '<div class="field"><input class="input" id="ed-fn" placeholder="Имя" value="' + esc(u.displayName || '') + '"/></div>' +
+              '<div class="field" style="margin:0;"><input class="input" id="ed-ln" placeholder="Фамилия" value="' + esc(u.lastName || '') + '"/></div></div>' +
+            '<div class="card"><div style="display:flex;justify-content:space-between;"><span class="card-title">О себе</span><span id="ed-bio-cnt" style="font-size:12px;color:var(--text-secondary);">' + (70 - bioLen) + '</span></div>' +
+              '<input class="input" id="ed-bio" maxlength="70" placeholder="Напишите немного о себе" value="' + esc(u.bio || '') + '"/></div>' +
+            '<div class="card"><div class="card-title">Информация о Вас</div>' +
+              '<div class="field"><label>Телефон</label><input class="input" id="ed-ph" placeholder="Неизвестно" value="' + esc(u.phone || '') + '"/></div>' +
+              '<div class="field" style="margin:0;"><label>Имя пользователя (зажмите для меню)</label>' +
+                '<div class="input" id="ed-uz-row" style="cursor:pointer;display:flex;justify-content:space-between;align-items:center;"><span>@' + esc(u.login) + '</span><span style="font-size:12px;color:var(--accent);">Изменить</span></div></div></div>' +
+            '<div class="card"><div class="card-title">Аккаунты (' + accountsState.list.length + '/3)</div>' + accHtml +
+              '<button type="button" class="btn btn-soft" style="width:100%;margin-top:6px;" id="ed-add-acc">👤+ Добавить аккаунт</button>' +
+              '<button type="button" class="btn btn-danger" style="width:100%;margin-top:8px;" id="ed-logout">🚪 Выход</button></div></div>';
+
+        $('ed-back').onclick = function () { scr.classList.add('hidden'); };
+        $('ed-bio').oninput = function (e) { $('ed-bio-cnt').textContent = String(70 - e.target.value.length); };
+        $('ed-save').onclick = function () {
+          u.displayName = $('ed-fn').value.trim() || u.login;
+          u.lastName = $('ed-ln').value.trim();
+          u.bio = $('ed-bio').value.trim();
+          u.phone = $('ed-ph').value.trim();
+          saveDb(); scr.classList.add('hidden'); renderProfileScreen(); renderMapMarkers(); showToast('Профиль сохранён');
+        };
+        scr.querySelectorAll('[data-sw-acc]').forEach(function (el) { el.onclick = function () { if (el.dataset.swAcc !== activeLogin) switchToAccount(el.dataset.swAcc); }; });
+        $('ed-add-acc').onclick = function () {
+          if (accountsState.list.length >= 3) return showToast('Максимум 3 аккаунта');
+          addingAccountMode = true; scr.classList.add('hidden'); $('app-shell').classList.add('hidden');
+          $('auth-cancel-add-btn').classList.remove('hidden'); $('auth-login').value = ''; $('auth-password').value = ''; $('auth-screen').classList.remove('hidden');
+        };
+        $('ed-logout').onclick = logoutCurrentAccount;
+
+        // Зажатие ЮЗ -> Скопировать ЮЗ / Изменить ЮЗ
+        var uzRow = $('ed-uz-row'), holdTm = null;
+        var openUzCtx = function () {
+          openGenericModal('@' + u.login,
+            '<button type="button" class="btn btn-secondary" style="width:100%;margin-bottom:8px;" id="uz-copy">📋 Скопировать ЮЗ</button>' +
+            '<button type="button" class="btn btn-primary" id="uz-change">✏️ Изменить ЮЗ</button>',
+            function () {
+              $('uz-copy').onclick = function () { navigator.clipboard && navigator.clipboard.writeText('@' + u.login); closeGenericModal(); showToast('ЮЗ скопирован'); };
+              $('uz-change').onclick = function () { closeGenericModal(); openUzEditScreen(); };
+            });
+        };
+        uzRow.ontouchstart = function () { holdTm = setTimeout(function () { holdTm = null; openUzCtx(); }, 450); };
+        uzRow.ontouchend = function () { if (holdTm) { clearTimeout(holdTm); holdTm = null; openUzEditScreen(); } };
+        uzRow.oncontextmenu = function (ev) { ev.preventDefault(); openUzCtx(); };
+        uzRow.onclick = function () { if (!('ontouchstart' in window)) openUzEditScreen(); };
+      }
+
+      // Экран смены ЮЗ (Фото 4) + ФИКС потери шагов, друзей и чатов
+      function openUzEditScreen() {
+        var u = currentUser(), scr = $('profile-uz-screen'); if (!u) return;
+        scr.classList.remove('hidden');
+        scr.innerHTML =
+          '<div class="subscreen-hdr"><button type="button" id="uz-bk" style="background:none;border:none;color:var(--text-primary);font-size:22px;cursor:pointer;">←</button><b style="font-size:17px;">Имя пользователя</b><button type="button" id="uz-ok" style="background:none;border:none;color:var(--accent);font-size:22px;font-weight:800;cursor:pointer;">✓</button></div>' +
+          '<div class="subscreen-body">' +
+            '<div style="font-size:13px;color:var(--accent);font-weight:700;margin-bottom:8px;">Задать имя пользователя</div>' +
+            '<div style="display:flex;align-items:center;background:var(--bg-card);border:1.5px solid var(--border);border-radius:14px;padding:4px 12px;">' +
+              '<span style="color:var(--text-secondary);font-weight:700;">2b2g-gps/</span>' +
+              '<input id="uz-inp" style="flex:1;border:none;background:transparent;color:var(--text-primary);font-size:16px;padding:10px 4px;outline:none;" value="' + esc(u.login) + '"/></div>' +
+            '<p style="font-size:12.5px;color:var(--text-secondary);line-height:1.5;margin-top:12px;">Можно использовать символы a–z, 0–9 и подчёркивания. Минимальная длина — 3 символа.</p></div>';
+
+        $('uz-bk').onclick = function () { scr.classList.add('hidden'); };
+        $('uz-ok').onclick = async function () {
+          var oldL = u.login, newL = normLogin($('uz-inp').value);
+          if (newL === oldL) { scr.classList.add('hidden'); return; }
+          if (newL.length < 3 || !/^[a-z0-9_.-]+$/i.test(newL)) return showToast('Некорректный ЮЗ');
+          try { var dup = await sbFetch(USERS_TABLE + '?login=eq.' + encodeURIComponent(newL) + '&limit=1'); if (dup && dup.length) return showToast('ЮЗ уже занят'); } catch (e) {}
+
+          // 1. Миграция профиля, шагов и друзей без потери данных
+          var upd = Object.assign({}, u, { login: newL });
+          delete db.users[oldL]; db.users[newL] = upd;
+
+          // Миграция медиа в IndexedDB
+          var mAu = await idbGet('music_' + oldL), mCv = await idbGet('cover_' + oldL), wp = await idbGet('wp_' + oldL);
+          if (mAu) { await idbSet('music_' + newL, mAu); await idbDel('music_' + oldL); }
+          if (mCv) { await idbSet('cover_' + newL, mCv); await idbDel('cover_' + oldL); }
+          if (wp) { await idbSet('wp_' + newL, wp); await idbDel('wp_' + oldL); }
+
+          // 2. Миграция списков друзей у всех пользователей
+          Object.keys(db.users).forEach(function (k) {
+            var o = db.users[k], changed = false;
+            ['friends', 'requestsIn', 'requestsOut'].forEach(function (ak) {
+              if (Array.isArray(o[ak]) && o[ak].indexOf(oldL) !== -1) { o[ak] = o[ak].map(function (x) { return x === oldL ? newL : x; }); changed = true; }
+            });
+            if (changed) sbFetch(USERS_TABLE + '?login=eq.' + encodeURIComponent(o.login), { method: 'PATCH', headers: { 'Prefer': 'return=minimal' }, body: { friends: o.friends, requests_in: o.requestsIn, requests_out: o.requestsOut } }).catch(function(){});
+          });
+
+          // 3. Миграция всех чатов локально и в Supabase
+          chatMessages.forEach(function (m) {
+            var ch = false;
+            if (m.sender === oldL) { m.sender = newL; ch = true; }
+            if (m.recipient === oldL) { m.recipient = newL; ch = true; }
+            if (ch) {
+              m.chat_id = getChatId(m.sender, m.recipient);
+              sbFetch(CHAT_TABLE + '?id=eq.' + encodeURIComponent(m.id), { method: 'PATCH', headers: { 'Prefer': 'return=minimal' }, body: { sender: m.sender, recipient: m.recipient, chat_id: m.chat_id } }).catch(function(){});
+            }
+          });
+          saveChatsLocal();
+
+          // 4. Обновление активного аккаунта и списка мультиаккаунта
+          accountsState.list = accountsState.list.map(function (x) { return x === oldL ? newL : x; });
+          accountsState.active = newL; activeLogin = newL; saveAccounts(); saveDb(false);
+          await sbFetch(USERS_TABLE + '?on_conflict=login', { method: 'POST', headers: { 'Prefer': 'resolution=merge-duplicates,return=minimal' }, body: toDbRow(upd) }).catch(function(){});
+          sbFetch(USERS_TABLE + '?login=eq.' + encodeURIComponent(oldL), { method: 'DELETE' }).catch(function(){});
+          if (Native) try { Native.setActiveUser({ login: newL, supabaseUrl: SUPABASE_URL, supabaseKey: SUPABASE_KEY, lastMsgTs: Date.now() }); } catch (e) {}
+
+          scr.classList.add('hidden'); openEditProfileScreen(); renderProfileScreen(); renderFriendsTab();
+          showToast('ЮЗ обновлён (шаги, друзья и чаты сохранены!)');
+        };
+      }
+
+      // Настройки чата и приложения
+      function openSettingsScreen() {
+        var u = currentUser(), scr = $('profile-settings-screen'); if (!u) return;
+        var cfg = u.chatCfg || defaultChatCfg();
+        scr.classList.remove('hidden');
+        scr.innerHTML =
+          '<div class="subscreen-hdr"><button type="button" id="st-bk" style="background:none;border:none;color:var(--text-primary);font-size:22px;cursor:pointer;">←</button><b style="font-size:17px;">Настройки</b><span></span></div>' +
+          '<div class="subscreen-body">' +
+            '<div class="card"><div class="card-title">Оформление чатов</div>' +
+              '<div style="display:flex;gap:8px;margin-bottom:12px;"><button type="button" class="btn btn-soft btn-sm" id="st-wp">🖼️ Обои из галереи</button><button type="button" class="btn btn-secondary btn-sm" id="st-wp-del">Убрать</button></div>' +
+              '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;"><span>Стеклянные сообщения</span><label class="switch"><input type="checkbox" id="st-glass" ' + (cfg.glass ? 'checked' : '') + '/><span class="slider"></span></label></div>' +
+              '<div class="field"><label>Цвет стекла</label><input type="color" id="st-gcol" value="' + esc(cfg.glassColor) + '" style="width:100%;height:38px;border-radius:10px;border:none;"/></div>' +
+              '<div class="field"><label>Ширина текста (<span id="st-wval">' + cfg.textWidth + '</span>%)</label><input type="range" id="st-width" min="55" max="92" value="' + cfg.textWidth + '" style="width:100%;"/></div>' +
+              '<div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;">' +
+                '<div><label style="font-size:11px;">Мои сообщ.</label><input type="color" id="st-mcol" value="' + esc(cfg.myColor) + '" style="width:100%;height:36px;border:none;"/></div>' +
+                '<div><label style="font-size:11px;">Непрочит. ✓</label><input type="color" id="st-uncol" value="' + esc(cfg.unreadColor) + '" style="width:100%;height:36px;border:none;"/></div>' +
+                '<div><label style="font-size:11px;">Прочит. ✓✓</label><input type="color" id="st-rdcol" value="' + esc(cfg.readColor) + '" style="width:100%;height:36px;border:none;"/></div></div></div>' +
+            '<div class="card"><div class="card-title">Рингтон уведомлений</div>' +
+              '<div style="display:flex;gap:8px;"><button type="button" class="btn btn-soft btn-sm" id="st-ring">🔔 Выбрать из файлов</button><button type="button" class="btn btn-secondary btn-sm" id="st-ring-def">Стандартный</button></div></div>' +
+            '<div class="card"><div class="card-title">Тема и приватность</div>' +
+              '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px;">' +
+                '<button type="button" class="btn btn-secondary btn-sm" data-th="light">Светлая</button><button type="button" class="btn btn-secondary btn-sm" data-th="dark">Тёмная</button>' +
+                '<button type="button" class="btn btn-secondary btn-sm" data-th="emerald">Изумруд</button><button type="button" class="btn btn-secondary btn-sm" data-th="sunset">Закат</button></div>' +
+              '<div style="display:flex;justify-content:space-between;align-items:center;"><span>Показывать меня друзьям</span><label class="switch"><input type="checkbox" id="st-share" ' + (u.shareLocation !== false ? 'checked' : '') + '/><span class="slider"></span></label></div></div></div>';
+
+        $('st-bk').onclick = function () { scr.classList.add('hidden'); };
+        $('st-wp').onclick = function () { $('wallpaper-file-input').click(); };
+        $('st-wp-del').onclick = async function () { await idbDel('wp_' + u.login); showToast('Обои удалены'); };
+        $('st-glass').onchange = function (e) { cfg.glass = e.target.checked; u.chatCfg = cfg; saveDb(); };
+        $('st-gcol').oninput = function (e) { cfg.glassColor = e.target.value; u.chatCfg = cfg; saveDb(); };
+        $('st-width').oninput = function (e) { cfg.textWidth = Number(e.target.value); $('st-wval').textContent = cfg.textWidth; u.chatCfg = cfg; saveDb(); };
+        $('st-mcol').oninput = function (e) { cfg.myColor = e.target.value; u.chatCfg = cfg; saveDb(); };
+        $('st-uncol').oninput = function (e) { cfg.unreadColor = e.target.value; u.chatCfg = cfg; saveDb(); };
+        $('st-rdcol').oninput = function (e) { cfg.readColor = e.target.value; u.chatCfg = cfg; saveDb(); };
+        $('st-ring').onclick = function () { $('ringtone-file-input').click(); };
+        $('st-ring-def').onclick = function () { if (Native) Native.resetRingtone(); showToast('Стандартный звук'); };
+        scr.querySelectorAll('[data-th]').forEach(function (b) { b.onclick = function () { u.theme = b.dataset.th; applyTheme(u.theme); saveDb(); }; });
+        $('st-share').onchange = function (e) { u.shareLocation = e.target.checked; saveDb(); };
+      }
+      $('wallpaper-file-input').onchange = function (e) {
+        var f = e.target.files && e.target.files[0]; if (!f) return;
+        var r = new FileReader(); r.onload = async function () { var u = currentUser(); if (u) { await idbSet('wp_' + u.login, r.result); showToast('Обои установлены!'); } };
+        r.readAsDataURL(f); e.target.value = '';
+      };
+      $('ringtone-file-input').onchange = function (e) {
+        var f = e.target.files && e.target.files[0]; if (!f) return;
+        var r = new FileReader(); r.onload = async function () {
+          if (Native) { try { await Native.saveCustomRingtone({ dataUrl: r.result }); showToast('Рингтон установлен!'); return; } catch (err) {} }
+          showToast('Рингтон выбран (работает в APK)');
+        }; r.readAsDataURL(f); e.target.value = '';
+      };
+
+      function applyTheme(t) {
+        var valid = ['light', 'dark', 'emerald', 'sunset'].indexOf(t) !== -1 ? t : 'dark';
+        document.body.setAttribute('data-theme', valid);
+        if (map && (mapStyleMode === 'scheme' || mapStyleMode === 'night')) {
+          var targetM = (valid === 'dark' || valid === 'sunset') ? 'night' : 'scheme';
+          if (mapStyleMode !== targetM) { mapStyleMode = targetM; mapLoaded = false; map.setStyle(getStyleSpec(mapStyleMode)); syncModeChipsUI(); }
+        }
+      }
+
+      // ==================== CHATS & FRIENDS (PHOTOS 5 & 6) ====================
+      var friendsSub = 'chats', chatMsgs = [], seenIds = {}, activeChatPeer = null, editingMsgId = null;
+      try { chatMsgs = JSON.parse(safeLocal.get(CHAT_KEY) || '[]'); } catch (e) { chatMsgs = []; }
+      chatMsgs.forEach(function (m) { seenIds[m.id] = true; });
+      function getChatId(a, b) { return [a, b].sort().join('__'); }
+      function saveChatsLocal() { try { safeLocal.set(CHAT_KEY, JSON.stringify(chatMsgs.slice(-250))); } catch (e) {} }
+
+      function hexToRgba(hex, alpha) {
+        var h = (hex || '#1e293b').replace('#', '');
+        if (h.length === 3) h = h[0]+h[0]+h[1]+h[1]+h[2]+h[2];
+        var n = parseInt(h, 16);
+        return 'rgba(' + ((n >> 16) & 255) + ',' + ((n >> 8) & 255) + ',' + (n & 255) + ',' + alpha + ')';
+      }
+
+      async function pullChatsFromCloud() {
+        var u = currentUser(); if (!u) return;
+        try {
+          var rows = await sbFetch(CHAT_TABLE + '?or=(sender.eq.' + encodeURIComponent(u.login) + ',recipient.eq.' + encodeURIComponent(u.login) + ')&order=created_at.asc&limit=220');
+          if (!Array.isArray(rows)) return;
+          rows.forEach(function (r) { seenIds[r.id] = true; });
+          chatMsgs = rows; saveChatsLocal();
+          if (activeChatPeer) { markIncomingRead(activeChatPeer); renderChatRoom(); }
+          if (currentTab === 'friends') renderFriendsTab();
+        } catch (e) {}
+      }
+
+      function markIncomingRead(peer) {
+        var u = currentUser(); if (!u) return;
+        var ids = [];
+        chatMsgs.forEach(function (m) {
+          if (m.sender === peer && m.recipient === u.login && !m.is_read) { m.is_read = true; ids.push(m.id); }
+        });
+        if (ids.length) {
+          saveChatsLocal();
+          ids.forEach(function (id) { sbFetch(CHAT_TABLE + '?id=eq.' + encodeURIComponent(id), { method: 'PATCH', headers: { 'Prefer': 'return=minimal' }, body: { is_read: true } }).catch(function(){}); });
+        }
+      }
+
+      async function sendMessage(type, textContent, mediaData) {
+        var u = currentUser(); if (!u || !activeChatPeer) return;
+        if (editingMsgId && type === 'text') {
+          var tgt = chatMsgs.find(function (m) { return m.id === editingMsgId; });
+          if (tgt) {
+            tgt.text_content = textContent; tgt.edited_at = Date.now(); saveChatsLocal();
+            sbFetch(CHAT_TABLE + '?id=eq.' + encodeURIComponent(editingMsgId), { method: 'PATCH', headers: { 'Prefer': 'return=minimal' }, body: { text_content: textContent, edited_at: tgt.edited_at } }).catch(function(){});
+          }
+          editingMsgId = null; $('chat-editing-banner').classList.add('hidden'); renderChatRoom(); return;
+        }
+        var msg = {
+          id: 'm_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+          chat_id: getChatId(u.login, activeChatPeer), sender: u.login, recipient: activeChatPeer,
+          msg_type: type, text_content: textContent || '', media_data: mediaData || '',
+          reactions: {}, is_pinned: false, is_read: false, edited_at: 0, created_at: Date.now()
+        };
+        seenIds[msg.id] = true; chatMsgs.push(msg); saveChatsLocal(); renderChatRoom();
+        try { await sbFetch(CHAT_TABLE, { method: 'POST', headers: { 'Prefer': 'return=minimal' }, body: msg }); }
+        catch (err) {
+          if (err && err.status === 400) {
+            var clean = Object.assign({}, msg); delete clean.is_read;
+            sbFetch(CHAT_TABLE, { method: 'POST', headers: { 'Prefer': 'return=minimal' }, body: clean }).catch(function(){});
+          }
+        }
+      }
+
+      async function openChatWith(peerLogin) {
+        activeChatPeer = peerLogin; editingMsgId = null;
+        $('chat-editing-banner').classList.add('hidden');
+        $('chat-room-view').classList.remove('hidden');
+        if (Native) try { Native.setOpenChatPeer({ peer: peerLogin }); } catch (e) {}
+        var u = currentUser();
+        var wp = u ? await idbGet('wp_' + u.login) : null;
+        $('chat-room-view').style.backgroundImage = wp ? ('url(' + wp + ')') : '';
+        markIncomingRead(peerLogin); renderChatRoom();
+      }
+      $('chat-back-btn').onclick = function () {
+        activeChatPeer = null; $('chat-room-view').classList.add('hidden'); $('attach-sheet').classList.add('hidden');
+        if (Native) try { Native.setOpenChatPeer({ peer: '' }); } catch (e) {}
+        renderFriendsTab();
+      };
+      $('chat-peer-pill').onclick = function () {
+        var f = db.users[activeChatPeer]; if (!f) return;
+        $('friend-profile-screen').classList.remove('hidden');
+        renderProfileHtml('friend-profile-screen', f, false);
+      };
+      $('chat-menu-btn').onclick = function () {
+        var f = db.users[activeChatPeer]; if (!f) return;
+        openGenericModal('Действия', '<button type="button" class="btn btn-primary" id="cm-route">🧭 Маршрут к собеседнику</button>', function () {
+          $('cm-route').onclick = function () { closeGenericModal(); $('chat-back-btn').click(); switchTab('map'); buildSmartRoute({ name: f.displayName || f.login, addr: '@' + f.login, lat: f.lat, lng: f.lng }); };
+        });
+      };
+
+      // Плавающая дата при прокрутке
+      var floatDateTimer = null;
+      $('chat-messages-scroll').addEventListener('scroll', function () {
+        var box = $('chat-messages-scroll'), fd = $('chat-float-date');
+        var rows = box.querySelectorAll('[data-mdate]'), boxTop = box.getBoundingClientRect().top, lbl = '';
+        for (var i = 0; i < rows.length; i++) {
+          if (rows[i].getBoundingClientRect().bottom >= boxTop + 12) { lbl = rows[i].dataset.mdate; break; }
+        }
+        if (lbl) { fd.textContent = lbl; fd.classList.add('show'); }
+        clearTimeout(floatDateTimer);
+        floatDateTimer = setTimeout(function () { fd.classList.remove('show'); }, 1050);
+      });
+
+      function fmtDateRu(ts) {
+        var d = new Date(Number(ts)), ms = ['января','февраля','марта','апреля','мая','июня','июля','августа','сентября','октября','ноября','декабря'];
+        return d.getDate() + ' ' + ms[d.getMonth()];
+      }
+
+      function renderChatRoom() {
+        var u = currentUser(), f = db.users[activeChatPeer]; if (!u || !f) return;
+        var cfg = u.chatCfg || defaultChatCfg();
+        $('chat-peer-avatar').innerHTML = buildAvatarImg(f);
+        $('chat-peer-name').textContent = (u.friendAliases && u.friendAliases[f.login]) || f.displayName || f.login;
+        $('chat-peer-status').textContent = (f.speedKmh || 0) >= 0.8 ? ('в пути ' + Math.round(f.speedKmh) + ' км/ч') : 'был(а) недавно';
+
+        var cid = getChatId(u.login, activeChatPeer);
+        var msgs = chatMsgs.filter(function (m) { return m.chat_id === cid; }).sort(function (a, b) { return a.created_at - b.created_at; });
+
+        var pinned = msgs.slice().reverse().find(function (m) { return m.is_pinned; });
+        $('chat-pinned-bar').classList.toggle('hidden', !pinned);
+        if (pinned) {
+          $('chat-pinned-text').textContent = pinned.text_content || 'Вложение';
+          $('chat-pinned-bar').onclick = function () { var r = document.querySelector('[data-mid="' + pinned.id + '"]'); if (r) r.scrollIntoView({ behavior: 'smooth', block: 'center' }); };
+          $('chat-unpin-top-btn').onclick = function (ev) {
+            ev.stopPropagation(); pinned.is_pinned = false; saveChatsLocal(); renderChatRoom();
+            sbFetch(CHAT_TABLE + '?id=eq.' + encodeURIComponent(pinned.id), { method: 'PATCH', headers: { 'Prefer': 'return=minimal' }, body: { is_pinned: false } }).catch(function(){});
+          };
+        }
+
+        var box = $('chat-messages-scroll'), atBot = (box.scrollHeight - box.scrollTop - box.clientHeight) < 90;
+        box.innerHTML = msgs.map(function (m) {
+          var mine = m.sender === u.login, d = new Date(Number(m.created_at));
+          var tm = String(d.getHours()).padStart(2,'0') + ':' + String(d.getMinutes()).padStart(2,'0');
+          var bg = cfg.glass ? hexToRgba(mine ? cfg.myColor : cfg.glassColor, 0.56) : (mine ? cfg.myColor : 'var(--bg-card)');
+          var txtCol = (cfg.glass || mine) ? '#ffffff' : 'var(--text-primary)';
+          var body = esc(m.text_content);
+          if (m.msg_type === 'image') body = '<img src="' + esc(m.media_data) + '" data-z="' + esc(m.media_data) + '" style="max-width:100%;max-height:240px;border-radius:12px;display:block;"/>';
+          else if (m.msg_type === 'video') body = '<video src="' + esc(m.media_data) + '" controls style="max-width:100%;max-height:220px;border-radius:12px;display:block;"></video>';
+          else if (m.msg_type === 'voice') body = '<div style="display:flex;align-items:center;gap:8px;min-width:140px;"><button type="button" data-pv="' + esc(m.id) + '" style="border:none;border-radius:50%;width:32px;height:32px;cursor:pointer;">▶</button><span>🎤 ' + esc(m.text_content) + '</span></div>';
+          else if (m.msg_type === 'file') body = '<a href="' + esc(m.media_data) + '" download="' + esc(m.text_content) + '" style="color:inherit;font-weight:700;">📎 ' + esc(m.text_content) + '</a>';
+          else if (m.msg_type === 'location') body = '<div data-loc="' + esc(m.media_data) + '" style="cursor:pointer;"><b>📍 Предложенная точка</b><div style="font-size:12px;opacity:0.88;">' + esc(m.text_content) + ' (нажмите для маршрута)</div></div>';
+
+          var chk = mine ? '<span style="color:' + esc(m.is_read ? cfg.readColor : cfg.unreadColor) + ';font-weight:900;">' + (m.is_read ? '✓✓' : '✓') + '</span>' : '';
+          var rHtml = (m.reactions && Object.keys(m.reactions).length) ? '<div class="msg-reactions">' + Object.keys(m.reactions).map(function (em) {
+            var ar = m.reactions[em] || []; return ar.length ? '<button type="button" class="react-pill" data-ri="' + esc(m.id) + '" data-re="' + esc(em) + '">' + esc(em) + ' ' + ar.length + '</button>' : '';
+          }).join('') + '</div>' : '';
+
+          return '<div class="msg-row ' + (mine ? 'mine' : 'theirs') + '" style="max-width:' + cfg.textWidth + '%;" data-mid="' + esc(m.id) + '" data-mdate="' + fmtDateRu(m.created_at) + '">' +
+            '<div class="msg-bubble ' + (cfg.glass ? 'is-glass' : '') + '" style="background:' + bg + ';color:' + txtCol + ';" data-om="' + esc(m.id) + '">' +
+              body + '<div class="msg-meta">' + (m.is_pinned ? '📌 ' : '') + (m.edited_at ? 'изм. ' : '') + tm + ' ' + chk + '</div></div>' + rHtml + '</div>';
+        }).join('');
+
+        if (atBot || msgs.length < 10) box.scrollTop = box.scrollHeight;
+        box.querySelectorAll('[data-om]').forEach(function (el) {
+          el.onclick = function (ev) { if (ev.target.dataset.pv || ev.target.dataset.z || ev.target.closest('[data-loc]') || ev.target.tagName === 'A' || ev.target.tagName === 'VIDEO') return; openMsgMenu(el.dataset.om); };
+        });
+        box.querySelectorAll('[data-z]').forEach(function (img) { img.onclick = function () { $('photo-lightbox-img').src = img.dataset.z; $('photo-lightbox').classList.remove('hidden'); }; });
+        box.querySelectorAll('[data-pv]').forEach(function (b) {
+          b.onclick = function () { var m = chatMsgs.find(function (x) { return x.id === b.dataset.pv; }); if (m && m.media_data) { var a = new Audio(m.media_data); a.play().catch(function(){}); } };
+        });
+        box.querySelectorAll('[data-loc]').forEach(function (el) {
+          el.onclick = function () { try { var pt = JSON.parse(el.dataset.loc); $('chat-back-btn').click(); switchTab('map'); buildSmartRoute(pt); } catch (e) {} };
+        });
+        box.querySelectorAll('[data-ri]').forEach(function (b) { b.onclick = function () { toggleReact(b.dataset.ri, b.dataset.re); }; });
+      }
+      $('photo-lightbox').onclick = function () { $('photo-lightbox').classList.add('hidden'); };
+
+      function toggleReact(mid, em) {
+        var u = currentUser(), m = chatMsgs.find(function (x) { return x.id === mid; }); if (!u || !m) return;
+        var r = Object.assign({}, m.reactions || {}), ar = Array.isArray(r[em]) ? r[em].slice() : [], ix = ar.indexOf(u.login);
+        if (ix === -1) ar.push(u.login); else ar.splice(ix, 1);
+        if (ar.length) r[em] = ar; else delete r[em]; m.reactions = r; saveChatsLocal(); renderChatRoom();
+        sbFetch(CHAT_TABLE + '?id=eq.' + encodeURIComponent(mid), { method: 'PATCH', headers: { 'Prefer': 'return=minimal' }, body: { reactions: r } }).catch(function(){});
+      }
+
+      function openMsgMenu(mid) {
+        var m = chatMsgs.find(function (x) { return x.id === mid; }); if (!m) return;
+        var mod = $('msg-action-modal'); mod.classList.remove('hidden');
+        mod.innerHTML =
+          '<div class="modal-card glass"><div style="display:flex;justify-content:space-around;padding-bottom:10px;border-bottom:1px solid var(--border);margin-bottom:8px;">' +
+            ['❤️','👍','😂','😮','🔥','😢'].map(function (em) { return '<button type="button" data-pe="' + em + '" style="font-size:24px;background:none;border:none;cursor:pointer;">' + em + '</button>'; }).join('') + '</div>' +
+            '<button type="button" class="btn btn-secondary" style="width:100%;margin-bottom:7px;" id="mm-pin">' + (m.is_pinned ? 'Открепить' : '📌 Закрепить') + '</button>' +
+            (m.msg_type === 'text' ? '<button type="button" class="btn btn-secondary" style="width:100%;margin-bottom:7px;" id="mm-edit">✏️ Редактировать</button>' : '') +
+            '<button type="button" class="btn btn-danger" style="width:100%;margin-bottom:7px;" id="mm-del">🗑️ Удалить у обоих</button>' +
+            '<button type="button" class="btn btn-soft" style="width:100%;" id="mm-x">Отмена</button></div>';
+        mod.onclick = function (e) { if (e.target === mod) mod.classList.add('hidden'); };
+        $('mm-x').onclick = function () { mod.classList.add('hidden'); };
+        mod.querySelectorAll('[data-pe]').forEach(function (b) { b.onclick = function () { mod.classList.add('hidden'); toggleReact(mid, b.dataset.pe); }; });
+        $('mm-pin').onclick = function () {
+          mod.classList.add('hidden'); var np = !m.is_pinned; chatMsgs.forEach(function (x) { if (x.chat_id === m.chat_id) x.is_pinned = false; }); m.is_pinned = np; saveChatsLocal(); renderChatRoom();
+          sbFetch(CHAT_TABLE + '?id=eq.' + encodeURIComponent(mid), { method: 'PATCH', headers: { 'Prefer': 'return=minimal' }, body: { is_pinned: np } }).catch(function(){});
+        };
+        if ($('mm-edit')) $('mm-edit').onclick = function () { mod.classList.add('hidden'); editingMsgId = mid; $('chat-editing-banner').classList.remove('hidden'); $('chat-text-input').value = m.text_content; syncSendBtn(); };
+        $('mm-del').onclick = function () { mod.classList.add('hidden'); chatMsgs = chatMsgs.filter(function (x) { return x.id !== mid; }); saveChatsLocal(); renderChatRoom(); sbFetch(CHAT_TABLE + '?id=eq.' + encodeURIComponent(mid), { method: 'DELETE' }).catch(function(){}); };
+      }
+
+      function syncSendBtn() { var h = $('chat-text-input').value.trim().length > 0; $('chat-send-btn').classList.toggle('hidden', !h); $('chat-voice-btn').classList.toggle('hidden', h); }
+      $('chat-text-input').oninput = syncSendBtn;
+      $('chat-send-btn').onclick = function () { var t = $('chat-text-input').value.trim(); if (!t) return; $('chat-text-input').value = ''; syncSendBtn(); sendMessage('text', t, ''); };
+      $('chat-cancel-edit-btn').onclick = function () { editingMsgId = null; $('chat-editing-banner').classList.add('hidden'); $('chat-text-input').value = ''; syncSendBtn(); };
+
+      // Voice Recording
+      var mRec = null, rChunks = [], rInt = null, rSec = 0, rOk = false;
+      function stopRec(send) { rOk = send; clearInterval(rInt); $('chat-recording-bar').classList.add('hidden'); if (mRec && mRec.state !== 'inactive') try { mRec.stop(); } catch (e) {} }
+      $('chat-voice-btn').onclick = async function () {
+        try {
+          var st = await navigator.mediaDevices.getUserMedia({ audio: true }); rChunks = []; rSec = 0; rOk = false;
+          mRec = new MediaRecorder(st); mRec.ondataavailable = function (ev) { if (ev.data.size > 0) rChunks.push(ev.data); };
+          mRec.onstop = function () { st.getTracks().forEach(function (t) { t.stop(); }); if (!rOk || !rChunks.length) return; var fr = new FileReader(); fr.onload = function () { sendMessage('voice', '0:' + String(Math.max(1, rSec)).padStart(2, '0'), fr.result); }; fr.readAsDataURL(new Blob(rChunks, { type: mRec.mimeType || 'audio/webm' })); };
+          mRec.start(); $('chat-recording-bar').classList.remove('hidden'); $('chat-rec-timer').textContent = '0:00';
+          rInt = setInterval(function () { rSec++; $('chat-rec-timer').textContent = '0:' + String(rSec).padStart(2, '0'); if (rSec >= 45) stopRec(true); }, 1000);
+        } catch (e) { showToast('Нет доступа к микрофону'); }
+      };
+      $('chat-rec-cancel').onclick = function () { stopRec(false); };
+      $('chat-rec-send').onclick = function () { stopRec(true); };
+
+      // Attachment Sheet (Photo 6: Gallery, File, Geo + draggable full height)
+      var aTab = 'gallery', dragStartY = 0;
+      $('chat-attach-btn').onclick = function () { $('attach-sheet').classList.remove('hidden', 'full'); renderAttachBody(); };
+      $('attach-handle').ontouchstart = function (e) { dragStartY = e.touches[0].clientY; };
+      $('attach-handle').ontouchend = function (e) {
+        var dy = e.changedTouches[0].clientY - dragStartY;
+        if (dy < -40) $('attach-sheet').classList.add('full');
+        else if (dy > 50) { if ($('attach-sheet').classList.contains('full')) $('attach-sheet').classList.remove('full'); else $('attach-sheet').classList.add('hidden'); }
+      };
+      $('attach-handle').onclick = function () { $('attach-sheet').classList.toggle('full'); };
+      document.querySelectorAll('[data-atab]').forEach(function (b) { b.onclick = function () { aTab = b.dataset.atab; document.querySelectorAll('[data-atab]').forEach(function (x) { x.classList.toggle('active', x === b); }); renderAttachBody(); }; });
+
+      function renderAttachBody() {
+        var b = $('attach-body'), u = currentUser();
+        if (aTab === 'gallery') {
+          b.innerHTML = '<button type="button" class="btn btn-primary" id="ab-gal">🖼️ Выбрать фото или видео из галереи</button><button type="button" class="btn btn-secondary" style="width:100%;margin-top:8px;" id="ab-cl">Закрыть</button>';
+          $('ab-gal').onclick = function () { $('attach-gallery-input').click(); };
+          $('ab-cl').onclick = function () { $('attach-sheet').classList.add('hidden'); };
+        } else if (aTab === 'file') {
+          b.innerHTML = '<button type="button" class="btn btn-primary" id="ab-fl">📁 Выбрать любой файл</button><button type="button" class="btn btn-secondary" style="width:100%;margin-top:8px;" id="ab-cl">Закрыть</button>';
+          $('ab-fl').onclick = function () { $('attach-file-input').click(); };
+          $('ab-cl').onclick = function () { $('attach-sheet').classList.add('hidden'); };
+        } else {
+          b.innerHTML = '<button type="button" class="btn btn-primary" id="ab-geo">📍 Отправить мою геопозицию</button><button type="button" class="btn btn-secondary" style="width:100%;margin-top:8px;" id="ab-cl">Закрыть</button>';
+          $('ab-geo').onclick = function () { $('attach-sheet').classList.add('hidden'); if (u) sendMessage('location', 'Моя геопозиция', JSON.stringify({ lat: u.lat, lng: u.lng, name: u.displayName || u.login })); };
+          $('ab-cl').onclick = function () { $('attach-sheet').classList.add('hidden'); };
+        }
+      }
+      $('attach-gallery-input').onchange = function (e) {
+        var f = e.target.files && e.target.files[0]; if (!f) return;
+        $('attach-sheet').classList.add('hidden');
+        var r = new FileReader();
+        if (f.type.indexOf('video') === 0) {
+          if (f.size > 5 * 1024 * 1024) return showToast('Видео до 5 МБ');
+          r.onload = function () { sendMessage('video', f.name, r.result); }; r.readAsDataURL(f);
+        } else {
+          r.onload = function () {
+            var img = new Image(); img.onload = function () {
+              var s = Math.min(1, 720 / Math.max(img.width, img.height)), c = document.createElement('canvas');
+              c.width = Math.round(img.width * s); c.height = Math.round(img.height * s);
+              c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+              sendMessage('image', 'Фото', c.toDataURL('image/jpeg', 0.72));
+            }; img.src = r.result;
+          }; r.readAsDataURL(f);
+        }
+        e.target.value = '';
+      };
+      $('attach-file-input').onchange = function (e) {
+        var f = e.target.files && e.target.files[0]; if (!f) return;
+        if (f.size > 4 * 1024 * 1024) return showToast('Файл до 4 МБ');
+        $('attach-sheet').classList.add('hidden');
+        var r = new FileReader(); r.onload = function () { sendMessage('file', f.name, r.result); }; r.readAsDataURL(f); e.target.value = '';
+      };
+
+      // Friends List & Requests (без списка "Пользователи 2B2G GPS")
+      $('friends-subtab-chats').onclick = function () { friendsSub = 'chats'; renderFriendsTab(); };
+      $('friends-subtab-list').onclick = function () { friendsSub = 'list'; renderFriendsTab(); };
+      $('add-friend-btn').onclick = async function () {
+        var u = currentUser(), tl = normLogin($('add-friend-input').value); $('add-friend-input').value = '';
+        if (!u || !tl || tl === u.login) return showToast('Неверный логин');
+        var tg = db.users[tl];
+        if (!tg) try { var rs = await sbFetch(USERS_TABLE + '?login=eq.' + encodeURIComponent(tl) + '&limit=1'); if (rs && rs.length) tg = fromDbRow(rs[0]); } catch (e) {}
+        if (!tg) return showToast('Пользователь не найден');
+        if ((u.friends || []).indexOf(tl) !== -1) return showToast('Уже в друзьях');
+        db.users[tl] = tg; lastFriendMutTs = Date.now();
+        if ((u.requestsIn || []).indexOf(tl) !== -1) { accFriend(tl); return; }
+        u.requestsOut = Array.from(new Set([].concat(u.requestsOut || [], [tl])));
+        tg.requestsIn = Array.from(new Set([].concat(tg.requestsIn || [], [u.login])));
+        saveDb(false); sbFetch(USERS_TABLE + '?login=eq.' + encodeURIComponent(tl), { method: 'PATCH', headers: { 'Prefer': 'return=minimal' }, body: { requests_in: tg.requestsIn } }).catch(function(){});
+        saveDb(true); renderFriendsTab(); showToast('Заявка отправлена');
+      };
+
+      function accFriend(fl) {
+        var u = currentUser(), o = db.users[fl]; if (!u || !o) return;
+        lastFriendMutTs = Date.now();
+        u.friends = Array.from(new Set([].concat(u.friends || [], [fl]))); o.friends = Array.from(new Set([].concat(o.friends || [], [u.login])));
+        u.requestsIn = (u.requestsIn || []).filter(function (x) { return x !== fl; }); o.requestsOut = (o.requestsOut || []).filter(function (x) { return x !== u.login; });
+        saveDb(false); sbFetch(USERS_TABLE + '?login=eq.' + encodeURIComponent(fl), { method: 'PATCH', headers: { 'Prefer': 'return=minimal' }, body: { friends: o.friends, requests_out: o.requestsOut } }).catch(function(){});
+        saveDb(true); refreshAllViews(); showToast('Друг добавлен!');
+      }
+
+      function renderFriendsTab() {
+        var u = currentUser(); if (!u) return;
+        $('friends-subtab-chats').classList.toggle('active', friendsSub === 'chats');
+        $('friends-subtab-list').classList.toggle('active', friendsSub === 'list');
+        $('friends-view-chats').classList.toggle('hidden', friendsSub !== 'chats');
+        $('friends-view-list').classList.toggle('hidden', friendsSub !== 'list');
+        var reqs = u.requestsIn || [], unrTot = chatMsgs.filter(function (m) { return m.recipient === u.login && !m.is_read; }).length;
+        $('friends-nav-badge').textContent = reqs.length + unrTot; $('friends-nav-badge').classList.toggle('hidden', reqs.length + unrTot === 0);
+
+        var frs = (u.friends || []).map(function (l) { return db.users[l]; }).filter(Boolean);
+        $('chats-list').innerHTML = !frs.length ? '<div class="card" style="text-align:center;color:var(--text-secondary);">Добавьте друзей во вкладке «👥 Друзья»</div>' :
+          frs.map(function (f) {
+            var fn = (u.friendAliases && u.friendAliases[f.login]) || f.displayName || f.login;
+            var ms = chatMsgs.filter(function (m) { return m.chat_id === getChatId(u.login, f.login); });
+            var last = ms[ms.length - 1], unr = ms.filter(function (m) { return m.recipient === u.login && !m.is_read; }).length;
+            return '<div class="friend-card" style="cursor:pointer;" data-oc="' + esc(f.login) + '"><div class="friend-avatar">' + buildAvatarImg(f) + '</div><div style="flex:1;min-width:0;"><b>' + esc(fn) + '</b><div style="font-size:12px;color:var(--text-secondary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">' + esc(last ? (last.text_content || 'Вложение') : 'Написать...') + '</div></div>' + (unr ? '<span style="background:var(--accent);color:#fff;padding:2px 8px;border-radius:999px;font-size:11px;font-weight:800;">' + unr + '</span>' : '') + '</div>';
+          }).join('');
+        $('chats-list').querySelectorAll('[data-oc]').forEach(function (c) { c.onclick = function () { openChatWith(c.dataset.oc); }; });
+
+        $('incoming-requests-card').classList.toggle('hidden', !reqs.length);
+        $('incoming-requests-list').innerHTML = reqs.map(function (fl) {
+          return '<div class="friend-card"><div style="flex:1;"><b>@' + esc(fl) + '</b></div><button type="button" class="btn btn-primary btn-sm" style="width:auto;" data-ac="' + esc(fl) + '">Принять</button><button type="button" class="btn btn-danger btn-sm" data-dc="' + esc(fl) + '">✕</button></div>';
+        }).join('');
+        $('incoming-requests-list').querySelectorAll('[data-ac]').forEach(function (b) { b.onclick = function () { accFriend(b.dataset.ac); }; });
+        $('incoming-requests-list').querySelectorAll('[data-dc]').forEach(function (b) { b.onclick = function () { u.requestsIn = u.requestsIn.filter(function (x) { return x !== b.dataset.dc; }); saveDb(); renderFriendsTab(); }; });
+
+        var outR = u.requestsOut || []; $('outgoing-requests-card').classList.toggle('hidden', !outR.length);
+        $('outgoing-requests-list').innerHTML = outR.map(function (t) { return '<div class="friend-card">@' + esc(t) + ' — ожидает</div>'; }).join('');
+        $('friends-count').textContent = frs.length;
+        $('friends-list').innerHTML = !frs.length ? '<div style="text-align:center;color:var(--text-secondary);">Пусто</div>' : frs.map(function (f) {
+          var fn = (u.friendAliases && u.friendAliases[f.login]) || f.displayName || f.login;
+          return '<div class="friend-card"><div class="friend-avatar">' + buildAvatarImg(f) + '</div><div style="flex:1;"><b>' + esc(fn) + '</b><div style="font-size:12px;color:var(--text-secondary);">' + fmtDist(haversine(u.lat, u.lng, f.lat, f.lng)) + ' ' + getBatHtml(f) + '</div></div><button type="button" class="btn btn-soft btn-sm" data-fc="' + esc(f.login) + '">💬</button><button type="button" class="btn btn-danger btn-sm" data-fd="' + esc(f.login) + '">✕</button></div>';
+        }).join('');
+        $('friends-list').querySelectorAll('[data-fc]').forEach(function (b) { b.onclick = function () { openChatWith(b.dataset.fc); }; });
+        $('friends-list').querySelectorAll('[data-fd]').forEach(function (b) { b.onclick = function () { u.friends = u.friends.filter(function (x) { return x !== b.dataset.fd; }); saveDb(); refreshAllViews(); }; });
+      }
+
+      function openGenericModal(title, bodyHtml, onBind) {
+        var m = $('generic-modal'); m.classList.remove('hidden');
+        m.innerHTML = '<div class="modal-card glass"><div class="sheet-header"><b>' + esc(title) + '</b><button type="button" class="sheet-close" id="gm-x">✕</button></div>' + bodyHtml + '</div>';
+        $('gm-x').onclick = closeGenericModal;
+        m.onclick = function (e) { if (e.target === m) closeGenericModal(); };
+        if (onBind) onBind(m);
+      }
+      function closeGenericModal() { $('generic-modal').classList.add('hidden'); }
+
+      async function pullUsersFromCloud() {
+        var u = currentUser(); if (!u) return;
+        try {
+          var rows = await sbFetch(USERS_TABLE + '?select=*&limit=80');
+          if (!Array.isArray(rows)) return;
+          var allow = (Date.now() - lastFriendMutTs) > 3500;
+          rows.forEach(function (r) {
+            var rem = fromDbRow(r);
+            if (rem.login === u.login) { if (allow) { u.friends = rem.friends; u.requestsIn = rem.requestsIn; u.requestsOut = rem.requestsOut; } }
+            else db.users[rem.login] = rem;
+          });
+          saveDb(false); renderMapMarkers(); renderSavedPins(); updateCometLayer();
+          if (currentTab === 'friends') renderFriendsTab();
+        } catch (e) {}
+      }
+
+      var currentTab = 'map', lastBackTs = 0;
+      function switchTab(t) {
+        currentTab = t;
+        ['speed', 'steps', 'search', 'profile', 'friends'].forEach(function (n) { $('tab-' + n).classList.toggle('hidden', t !== n); });
+        var isM = t === 'map';
+        $('map-top-bar').classList.toggle('hidden', !isM); $('map-right-zoom').classList.toggle('hidden', !isM); $('map-right-bottom').classList.toggle('hidden', !isM);
+        if (activeRouteInfo) $('route-hud').classList.toggle('hidden', !isM);
+        if (!isM) { $('map-sheet').classList.add('hidden'); $('map-mode-pop').classList.add('hidden'); }
+        document.querySelectorAll('#bottom-nav .nav-btn').forEach(function (b) { b.classList.toggle('active', b.dataset.tab === t); });
+        if (isM && map) setTimeout(function () { map.resize(); }, 50);
+        if (t === 'speed') renderSpeedTab();
+        if (t === 'steps') { if (currentUser() && !currentUser().pedometerAsked) $('pedometer-perm-screen').classList.remove('hidden'); renderStepsTab(); }
+        if (t === 'search') renderSearchBody();
+        if (t === 'profile') renderProfileScreen();
+        if (t === 'friends') renderFriendsTab();
+      }
+      document.querySelectorAll('#bottom-nav .nav-btn').forEach(function (b) { b.onclick = function () { switchTab(b.dataset.tab); }; });
+
+      // Нативная обработка кнопки/жеста «Назад»
+      window.__handleNativeBack = function () {
+        if (!$('photo-lightbox').classList.contains('hidden')) { $('photo-lightbox').classList.add('hidden'); return 'handled'; }
+        if (!$('msg-action-modal').classList.contains('hidden')) { $('msg-action-modal').classList.add('hidden'); return 'handled'; }
+        if (!$('generic-modal').classList.contains('hidden')) { closeGenericModal(); return 'handled'; }
+        if (!$('attach-sheet').classList.contains('hidden')) { $('attach-sheet').classList.add('hidden'); return 'handled'; }
+        if (!$('friend-profile-screen').classList.contains('hidden')) { $('friend-profile-screen').classList.add('hidden'); return 'handled'; }
+        if (!$('chat-room-view').classList.contains('hidden')) { $('chat-back-btn').click(); return 'handled'; }
+        if (!$('profile-uz-screen').classList.contains('hidden')) { $('profile-uz-screen').classList.add('hidden'); return 'handled'; }
+        if (!$('profile-edit-screen').classList.contains('hidden')) { $('profile-edit-screen').classList.add('hidden'); return 'handled'; }
+        if (!$('profile-settings-screen').classList.contains('hidden')) { $('profile-settings-screen').classList.add('hidden'); return 'handled'; }
+        if (currentTab !== 'map') { switchTab('map'); return 'handled'; }
+        if (!$('map-mode-pop').classList.contains('hidden')) { $('map-mode-pop').classList.add('hidden'); return 'handled'; }
+        if (!$('map-sheet').classList.contains('hidden')) { $('map-sheet').classList.add('hidden'); return 'handled'; }
+        if (Date.now() - lastBackTs < 2000) return 'exit';
+        lastBackTs = Date.now(); showToast('Нажмите назад ещё раз для выхода');
+        return 'handled';
+      };
+
+      function refreshAllViews() {
+        renderMapMarkers(); renderSavedPins();
+        if (currentTab === 'speed') renderSpeedTab();
+        if (currentTab === 'steps') renderStepsTab();
+        if (currentTab === 'profile') renderProfileScreen();
+        if (currentTab === 'friends') renderFriendsTab();
+        if (currentTab === 'search') renderSearchBody();
+      }
+      setInterval(function () { if (activeLogin && currentUser()) { pullUsersFromCloud(); pullChatsFromCloud(); renderMapMarkers(); updateCometLayer(); } }, 3000);
+      if (activeLogin) completeSignIn(activeLogin);
+    })();
+  </script>
+</body>
+</html>
