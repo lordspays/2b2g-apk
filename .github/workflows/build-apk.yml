@@ -60,7 +60,6 @@ jobs:
           node -e '
           const fs = require("fs");
           const path = require("path");
-          const sq = String.fromCharCode(39);
           const javaDir = "android/app/src/main/java/ru/stavropol/gps2b2g";
           fs.mkdirSync(javaDir, { recursive: true });
 
@@ -79,7 +78,6 @@ jobs:
           const mainAct = [
             "package ru.stavropol.gps2b2g;",
             "import android.content.Intent;",
-            "import android.content.SharedPreferences;",
             "import android.os.Bundle;",
             "import androidx.activity.OnBackPressedCallback;",
             "import com.getcapacitor.BridgeActivity;",
@@ -95,7 +93,7 @@ jobs:
             "            public void handleOnBackPressed() {",
             "                if (getBridge() != null && getBridge().getWebView() != null) {",
             "                    getBridge().getWebView().evaluateJavascript(",
-            "                        \"(function(){ return window.__handleNativeBack ? window.__handleNativeBack() : \" + sq + \"exit\" + sq + \"; })()\",",
+            "                        \"(function(){ return window.__handleNativeBack ? window.__handleNativeBack() : \x27exit\x27; })()\",",
             "                        val -> { if (val != null && val.contains(\"exit\")) { moveTaskToBack(true); } }",
             "                    );",
             "                } else { moveTaskToBack(true); }",
